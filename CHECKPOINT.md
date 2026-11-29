@@ -1,6 +1,19 @@
 # CHECKPOINT CPNS 2026
 
-### SNAPSHOT 2026-11-29 (01:27 WIB) - Kemenhut terparsing penuh (70.000 formasi) dan dashboard publik CPNS 2026 siap deploy Netlify (baca ini dulu)
+### SNAPSHOT 2026-11-29 (22:53 WIB) - dashboard bergaya sidebar multi-halaman, PDF sumber per instansi, dan push ke GitHub (baca ini dulu)
+
+- **Titik simpan**: repo `https://github.com/weyennn/cpns-2026.git` (private), branch `main`, commit `ff638a3` (awal) dan `9f75480` (dashboard baru + PDF). Tidak ada arsip zip baru (sesuai aturan).
+- **Perubahan sejak snapshot sebelumnya** (`/Users/wayeien/Documents/CPNS2026/dashboard/`):
+  - Gaya diganti dua kali: pertama mengikuti `Downloads/DESIGN (5).md` (Brex: putih + oranye), lalu diganti gambar acuan pengguna (sidebar navy, kartu putih, aksen biru). Elemen UGM pada gambar acuan sengaja tidak dipakai (web biasa, merek teks "Peta Formasi CPNS 2026").
+  - Layout: sidebar + topbar, lima halaman lewat hash URL (Ringkasan, Cari Formasi, Analitik, Instansi & Jadwal, Pengaturan), drawer menu di bawah 900px, pencarian topbar menuju Cari Formasi. Font Inter. Mode gelap tetap ada.
+  - Kurangi "AI slop" dan kapsul: tag, chip, filter aktif jadi teks biasa; status pakai titik warna; tab bergaris bawah; angka ringkasan satu baris polos; donat diganti batang status; footer satu paragraf; nomor section dibuang.
+  - PDF sumber: 18 berkas (59 MB) di `dashboard/dokumen/`, peta instansi ke dokumen di `app.js` (`DOCS`), tampil di jendela Rincian, kartu instansi, dan kotak SKD (dokumen acuan MenPANRB). Duplikat dibuang; untuk pasangan hampir sama dipilih berkas berawalan "Formasi" (BSSN, Kemenkes, Kemenkeu), BPK.pdf, dan subfolder BPKP; belum dibuktikan versi mana yang terbaru.
+  - `DESIGN.md` dashboard ditulis ulang; `.gitignore` mengecualikan `.impeccable/` (screenshot), kartu akun pribadi, `dashboard.zip`, `.DS_Store`.
+- **Keputusan pengguna**: pakai gaya gambar acuan, tanpa unsur UGM; sedikit kapsul; sertakan PDF di setiap rincian; commit dan push semua.
+- **Catatan teknis**: skill `antislop` tidak ada di mesin ini (dipakai daftar pola impeccable + detektor). Uji tampilan lewat `impeccable shot` ke server lokal `python3 -m http.server 8765` di folder dashboard. Tampilan HP dan drawer menu belum dilihat penuh; jendela Rincian dengan daftar PDF belum diklik langsung.
+- **Sisa pekerjaan**: deploy ke Netlify (publish dir `dashboard`); pantau 12 instansi yang belum rilis; kembali ke pencarian pribadi S-1 Statistik (+ Disabilitas + Jakarta) memakai dashboard; verifikasi unit Kemenkum Analis KI di SSCASN sebelum 21 Des 2026.
+
+### SNAPSHOT 2026-11-29 (01:27 WIB, lama, digantikan snapshot 2026-11-29 22:53 WIB) - Kemenhut terparsing penuh (70.000 formasi) dan dashboard publik CPNS 2026 siap deploy Netlify (baca ini dulu)
 
 - **Tambahan data instansi yang sudah diparsing (`/Users/wayeien/Documents/CPNS2026/parsed`)**:
   - **Kementerian Kehutanan (Kemenhut)** (rilis 28 Nov 2026): Pengumuman 19 halaman diparsing via Doclingo (`parsed/Kemenhut/Pengumuman CPNS Kemenhut 2026/document.md`), dan Lampiran 630 halaman diekstrak presisi via `pypdfium2` (`parsed/Kemenhut/Lampiran Pengumuman CPNS Kemenhut 2026/Lampiran Pengumuman CPNS Kemenhut 2026.json` & `.md`), terverifikasi tepat **3.281 baris = 70.000 formasi** (69.274 Umum, 26 Disabilitas, 700 Putra/i Papua).
