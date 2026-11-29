@@ -83,26 +83,110 @@
 
   function initMobileMenu() {
     var toggle = $("menu-toggle");
-    var nav = $("mobile-nav");
+    var side = $("sidebar");
+    var scrim = $("scrim");
     function setOpen(open) {
       toggle.setAttribute("aria-expanded", String(open));
       toggle.textContent = open ? "Tutup" : "Menu";
-      nav.hidden = !open;
+      side.classList.toggle("is-open", open);
+      scrim.hidden = !open;
     }
     toggle.addEventListener("click", function () {
-      setOpen(nav.hidden);
+      setOpen(!side.classList.contains("is-open"));
     });
-    nav.querySelectorAll("a").forEach(function (link) {
-      link.addEventListener("click", function () {
-        setOpen(false);
-      });
+    scrim.addEventListener("click", function () { setOpen(false); });
+    side.querySelectorAll("a").forEach(function (link) {
+      link.addEventListener("click", function () { setOpen(false); });
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && !nav.hidden) {
+      if (e.key === "Escape" && side.classList.contains("is-open")) {
         setOpen(false);
         toggle.focus();
       }
     });
+  }
+
+  /* Pages: one visible group of sections per sidebar item */
+  var PAGES = {
+    "ringkasan": { title: "Ringkasan", ids: ["ringkasan"] },
+    "cari-formasi": { title: "Cari Formasi", ids: ["cari-formasi"] },
+    "analisis": { title: "Analitik", ids: ["analisis"] },
+    "instansi": { title: "Instansi & Jadwal", ids: ["perbandingan", "status-jadwal"] },
+    "pengaturan": { title: "Pengaturan", ids: ["pengaturan"] }
+  };
+  var currentPage = null;
+
+  function pageForId(id) {
+    for (var k in PAGES) {
+      if (PAGES[k].ids.indexOf(id) !== -1) return k;
+    }
+    return "ringkasan";
+  }
+
+  function routeFromHash() {
+    var id = decodeURIComponent((location.hash || "").replace(/^#/, "")) || "ringkasan";
+    var page = PAGES[id] ? id : pageForId(id);
+    if (page !== currentPage) {
+      currentPage = page;
+      document.querySelectorAll(".page-section").forEach(function (sec) {
+        sec.hidden = PAGES[page].ids.indexOf(sec.id) === -1;
+      });
+      document.querySelectorAll(".side-nav a").forEach(function (a) {
+        if (a.getAttribute("data-nav") === page) a.setAttribute("aria-current", "page");
+        else a.removeAttribute("aria-current");
+      });
+      $("topbar-title").textContent = PAGES[page].title;
+      document.title = PAGES[page].title + " | Peta Formasi CPNS 2026";
+      window.scrollTo(0, 0);
+    }
+    var target = document.getElementById(id);
+    if (target && !PAGES[id] && id !== page) target.scrollIntoView();
+  }
+
+  function routeTo(id) {
+    if (location.hash === "#" + id) routeFromHash();
+    else location.hash = "#" + id;
+  }
+
+  function initPages() {
+    window.addEventListener("hashchange", routeFromHash);
+    routeFromHash();
+    $("topbar-search").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var q = $("topbar-q").value.trim();
+      routeTo("cari-formasi");
+      $("f-query").value = q;
+      $("f-query").dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }
+
+  function renderOverview() {
+    var gen = $("doc-general");
+    if (gen) gen.innerHTML = "<h4>Dokumen acuan</h4>" + docList("_umum");
+    var d = state.data, m = d.meta, ags = d.agencies;
+    var groups = [
+      { key: "lengkap", label: "Pengumuman lengkap", color: "var(--st-ok)", n: 0 },
+      { key: "menunggu", label: "Menunggu pengumuman", color: "var(--st-wait)", n: 0 },
+      { key: "lain", label: "SK / info awal", color: "var(--st-other)", n: 0 }
+    ];
+    ags.forEach(function (a) {
+      var g = groups[a.status === "lengkap" ? 0 : (a.status === "menunggu" ? 1 : 2)];
+      g.n += 1;
+    });
+    var total = ags.length;
+    $("ov-agencies").textContent = fmt.format(total);
+    $("ov-rows").textContent = fmt.format(d.formations.length);
+    $("ov-complete").textContent = fmt.format(groups[0].n);
+    $("ov-pct").textContent = ((m.capturedTotal / m.nationalTargetTotal) * 100).toFixed(1).replace(".", ",") + "%";
+    $("set-agencies").textContent = fmt.format(total);
+    $("set-rows").textContent = fmt.format(d.formations.length);
+
+    $("ov-donut").innerHTML = groups.map(function (g) {
+      return '<span style="width:' + ((g.n / total) * 100).toFixed(2) + '%;background:' + g.color + '"></span>';
+    }).join("");
+    $("ov-legend").innerHTML = groups.map(function (g) {
+      return '<li><span class="dot" style="background:' + g.color + '"></span><span class="lg-label">' + g.label + '</span><span class="num lg-n">' + g.n + '</span><span class="num lg-pct">' + ((g.n / total) * 100).toFixed(1).replace(".", ",") + "%</span></li>";
+    }).join("");
   }
 
   /* Data Loading */
@@ -142,6 +226,7 @@
         });
 
         hydrateMasthead();
+        renderOverview();
         populateAgencyFilter();
         renderCharts();
         renderComparison();
@@ -411,6 +496,134 @@
   }
 
   /* Detail Drawer / Modal */
+  /* Dokumen PDF sumber per instansi (berkas ada di folder dokumen/) */
+  var DOCS = {
+    "kemenhut": [
+      {
+        "f": "kemenhut-pengumuman.pdf",
+        "l": "Pengumuman CPNS Kemenhut 2026",
+        "mb": 20.0
+      },
+      {
+        "f": "kemenhut-lampiran-rincian.pdf",
+        "l": "Lampiran rincian kebutuhan",
+        "mb": 4.6
+      }
+    ],
+    "ma": [
+      {
+        "f": "mahkamah-agung-pengumuman.pdf",
+        "l": "Pengumuman seleksi CPNS Mahkamah Agung",
+        "mb": 0.3
+      }
+    ],
+    "bpkp": [
+      {
+        "f": "bpkp-pengumuman.pdf",
+        "l": "Pengumuman seleksi BPKP",
+        "mb": 1.3
+      },
+      {
+        "f": "bpkp-lampiran-1-rincian-jabatan.pdf",
+        "l": "Lampiran I: rincian jabatan",
+        "mb": 0.2
+      },
+      {
+        "f": "bpkp-lampiran-2-alokasi.pdf",
+        "l": "Lampiran II: alokasi penempatan",
+        "mb": 0.4
+      },
+      {
+        "f": "bpkp-lampiran-3-surat-pernyataan.pdf",
+        "l": "Lampiran III: poin surat pernyataan",
+        "mb": 0.2
+      }
+    ],
+    "kemenkeu": [
+      {
+        "f": "kemenkeu-formasi.pdf",
+        "l": "Dokumen formasi Kemenkeu",
+        "mb": 17.2
+      }
+    ],
+    "kejagung": [
+      {
+        "f": "kejagung-pengumuman.pdf",
+        "l": "Pengumuman Kejaksaan RI",
+        "mb": 1.2
+      },
+      {
+        "f": "kejagung-formasi.pdf",
+        "l": "Dokumen formasi Kejaksaan",
+        "mb": 2.5
+      }
+    ],
+    "kemenkum": [
+      {
+        "f": "kemenkum-pengumuman.pdf",
+        "l": "Pengumuman Kementerian Hukum",
+        "mb": 1.4
+      }
+    ],
+    "kemenham": [
+      {
+        "f": "kemenham-pengumuman.pdf",
+        "l": "Pengumuman Kementerian HAM",
+        "mb": 1.0
+      }
+    ],
+    "kemenkop": [
+      {
+        "f": "kemenkop-pengumuman.pdf",
+        "l": "Pengumuman Kementerian Koperasi",
+        "mb": 1.3
+      }
+    ],
+    "bpk": [
+      {
+        "f": "bpk-pengumuman.pdf",
+        "l": "Pengumuman BPK",
+        "mb": 0.9
+      }
+    ],
+    "polri": [
+      {
+        "f": "polri-pengumuman.pdf",
+        "l": "Dokumen CPNS Polri",
+        "mb": 4.7
+      }
+    ],
+    "bssn": [
+      {
+        "f": "bssn-pengumuman.pdf",
+        "l": "Pengumuman BSSN",
+        "mb": 1.2
+      }
+    ],
+    "kemenkes": [
+      {
+        "f": "kemenkes-surat-str.pdf",
+        "l": "Surat informasi STR Kemenkes",
+        "mb": 0.2
+      }
+    ],
+    "_umum": [
+      {
+        "f": "mekanisme-cpns-passing-grade.pdf",
+        "l": "Keputusan MenPANRB: mekanisme dan passing grade",
+        "mb": 0.3
+      }
+    ]
+  };
+
+  function docList(agId) {
+    var list = DOCS[agId];
+    if (!list || !list.length) return "";
+    return '<ul class="doc-list">' + list.map(function (d) {
+      return '<li><a href="dokumen/' + encodeURI(d.f) + '" target="_blank" rel="noopener noreferrer">' + esc(d.l) + '</a><span>PDF, ' + String(d.mb).replace(".", ",") + ' MB</span></li>';
+    }).join("") + '</ul>';
+  }
+
   function openDetail(idx, triggerEl) {
     var r = state.data.formations[idx];
     var ag = state.agencyMap[r.a];
@@ -441,6 +654,7 @@
         '<ul class="qual-list">' + quals.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join("") + '</ul>' +
       '</div>' +
       notesHtml +
+      (DOCS[r.a] ? '<div class="modal-section"><h3>Dokumen Sumber (PDF)</h3>' + docList(r.a) + '</div>' : '') +
       '<div class="modal-section"><h3>Ringkasan Ketentuan ' + esc(ag.shortName) + '</h3>' +
         '<p><strong>Nomor Dokumen:</strong> ' + esc(ag.docNumber || "-") + '</p>' +
         '<p style="margin-top:6px"><strong>Batas Usia:</strong> ' + esc(ag.maxAge || "-") + '</p>' +
@@ -662,6 +876,7 @@
           '<p class="tracker-note"><strong>Usia:</strong> ' + esc(a.maxAge || "-") + '</p>' +
           '<p class="tracker-note"><strong>SKB:</strong> ' + esc(a.skbDetails || "-") + '</p>' +
           '<p class="tracker-note"><strong>Ikatan/Catatan:</strong> ' + esc(a.bond || "-") + ' ' + esc(a.specialRules || "") + '</p>' +
+          (DOCS[a.id] ? '<div class="tracker-docs"><h4>Dokumen PDF</h4>' + docList(a.id) + '</div>' : '') +
           '<div class="tracker-foot"><a href="' + esc(a.officialUrl) + '" target="_blank" rel="noopener noreferrer">Portal Resmi ' + esc(a.shortName) + '</a></div>' +
         '</article>'
       );
@@ -714,6 +929,7 @@
             '<span class="' + badgeCls + '">' + esc(a.statusLabel) + '</span>' +
           '</div>' +
           '<p class="tracker-note">' + esc(a.dataNotes || "") + '</p>' +
+          (DOCS[a.id] ? '<div class="tracker-docs">' + docList(a.id) + '</div>' : '') +
           '<div class="tracker-foot">' +
             '<span class="tracker-seats num">' + seatsTxt + '</span>' +
             filterBtn +
@@ -738,8 +954,7 @@
   }
 
   function jumpToFinder() {
-    var el = $("cari-formasi");
-    if (el) el.scrollIntoView({ behavior: "smooth" });
+    routeTo("cari-formasi");
   }
 
   /* Event Wiring */
@@ -787,7 +1002,7 @@
       if (state.page > 1) {
         state.page--;
         renderResults();
-        $("cari-formasi").scrollIntoView({ behavior: "smooth" });
+        routeTo("cari-formasi");
       }
     });
 
@@ -796,7 +1011,7 @@
       if (state.page < maxP) {
         state.page++;
         renderResults();
-        $("cari-formasi").scrollIntoView({ behavior: "smooth" });
+        routeTo("cari-formasi");
       }
     });
 
@@ -952,6 +1167,7 @@
   document.addEventListener("DOMContentLoaded", function () {
     initTheme();
     initMobileMenu();
+    initPages();
     bindEvents();
     loadData();
   });
