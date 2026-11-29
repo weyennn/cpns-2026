@@ -1,0 +1,1373 @@
+#!/usr/bin/env python3
+"""
+Build normalized, compact CPNS 2026 master dataset for Peta Formasi CPNS 2026 dashboard.
+Reads parsed agency documents from /Users/wayeien/Documents/CPNS2026/parsed and asserts
+100% exact numeric reconciliation for every agency.
+"""
+
+import argparse
+import glob
+import gzip
+import html
+import json
+import os
+import re
+from collections import Counter, defaultdict
+
+DEFAULT_PARSED_DIR = "/Users/wayeien/Documents/CPNS2026/parsed"
+
+
+def clean_ws(text: str) -> str:
+    if not text:
+        return ""
+    text = html.unescape(text)
+    text = text.replace("\x02", "-").replace("\u00a0", " ")
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
+
+
+def parse_int(val) -> int:
+    if val is None:
+        return 0
+    s = clean_ws(str(val))
+    if not s or s in ("-", "=", "m", "n/a", "nihil"):
+        return 0
+    if s in ("I", "l", "|"):
+        return 1
+    s = s.replace(".", "").replace(",", "")
+    m = re.search(r"\d+", s)
+    return int(m.group(0)) if m else 0
+
+
+def parse_md_row(line: str):
+    line = line.strip()
+    if not line.startswith("|"):
+        return None
+    return [p.strip() for p in line.strip("|").split("|")]
+
+
+def is_md_sep(parts) -> bool:
+    return all(re.fullmatch(r"[-:\s]+", p or "-") for p in parts)
+
+
+def normalize_qual_list(raw: str):
+    """Split a raw Kualifikasi Pendidikan string into clean, deduplicated prodi tokens."""
+    s = clean_ws(raw)
+    if not s:
+        return []
+    s = re.sub(r"\bS\s*-\s*[1Il]\b\s*", "S-1 ", s)
+    s = re.sub(r"\bS\s*-\s*2\b\s*", "S-2 ", s)
+    s = re.sub(r"\bS\s*-\s*3\b\s*", "S-3 ", s)
+    s = re.sub(r"\bD\s*-\s*IV\b\s*", "D-IV ", s, flags=re.I)
+    s = re.sub(r"\bD\s*-\s*III\b\s*", "D-III ", s, flags=re.I)
+    s = re.sub(r"\bD\s*-\s*IIl\b\s*", "D-III ", s)
+    s = re.sub(r"\bD\s*-\s*II\b\s*", "D-II ", s, flags=re.I)
+    s = re.sub(r"\bD\s*-\s*I\b\s*", "D-I ", s, flags=re.I)
+    s = re.sub(r"\bS1\s+", "S-1 ", s)
+    s = re.sub(r"\bS2\s+", "S-2 ", s)
+    s = re.sub(r"\bD3\s+", "D-III ", s)
+    s = re.sub(r"\bD4\s+", "D-IV ", s)
+    s = s.replace("Kualifikasi Pendidikan:", "").replace("Kualifikasi Pendidikan :", "")
+    s = re.sub(r"\s*\|\s*", "; ", s)
+    s = re.sub(r"\s+I\s+(?=(?:S-[123]|D-(?:IV|III|II|I)|PROFESI|SLTA|SMA|SMK)\b)", "; ", s)
+    s = re.sub(r"(?:^|\s)-\s+(?=(?:S-[123]|D-(?:IV|III|II|I)|PROFESI|SLTA|SMA|SMK)\b)", "; ", s)
+    s = re.sub(
+        r"\s*/\s*(?=(?:S-[123]|D-(?:IV|III|II|I)|PROFESI|DOKTER|SLTA|SMA|SMK|MADRASAH|SUPM|SPMA)\b)",
+        "; ",
+        s,
+        flags=re.I,
+    )
+    s = re.sub(
+        r"(?<=[^\s;(/])\s+(?=(?:S-[123]|D-(?:IV|III|II|I)|PROFESI\s+[A-Z]|SLTA\b|SMA\b|SMK\b|MADRASAH\s+ALIYAH|SUPM\b|SPMA\b))",
+        "; ",
+        s,
+        flags=re.I,
+    )
+    raw_items = [clean_ws(x).strip(";,.- ") for x in s.split(";")]
+    out = []
+    seen = set()
+    for item in raw_items:
+        if not item or len(item) < 2:
+            continue
+        item = re.sub(r"\bPERANGKÁT\b", "PERANGKAT", item)
+        item = re.sub(r"\bKEBUAKAN\b|\bKEBUJAKAN\b", "KEBIJAKAN", item, flags=re.I)
+        item = re.sub(r"\s+", " ", item).strip()
+        key = item.lower()
+        if key not in seen:
+            seen.add(key)
+            out.append(item)
+    return out
+
+
+def infer_jenjang(quals, jabatan=""):
+    blob = " ; ".join(quals) + " " + jabatan
+    u = blob.upper()
+    levels = []
+    if re.search(r"\b(SLTA|SMA|SMK|MADRASAH ALIYAH|SUPM|SPMA|SLTA/SEDERAJAT|SLTA SEDERAJAT|SMA/SEDERAJAT)\b", u):
+        levels.append("SLTA/SMK")
+    if re.search(r"\bD-?III\b|\bD3\b|\bDIPLOMA III\b", u):
+        levels.append("D-III")
+    if re.search(r"\b(D-?IV|D4|S-?1|S1|SARJANA|DIPLOMA IV)\b", u):
+        levels.append("D-IV/S-1")
+    if re.search(r"\b(PROFESI|DOKTER SPESIALIS|DOKTER SUBSPESIALIS|NERS|APOTEKER|DOKTER HEWAN|PROFESI DOKTER|PROFESI PSIKOLOG)\b", u):
+        levels.append("Profesi")
+    if re.search(r"\b(S-?2|S2|MAGISTER)\b", u):
+        levels.append("S-2")
+    if re.search(r"\b(S-?3|S3|DOKTOR\b)\b", u):
+        levels.append("S-3")
+    if not levels:
+        levels.append("Lainnya")
+    order = ["SLTA/SMK", "D-III", "D-IV/S-1", "Profesi", "S-2", "S-3", "Lainnya"]
+    return [x for x in order if x in set(levels)]
+
+
+def classify_location(unit: str, agency_id: str) -> str:
+    u = (unit or "").upper()
+    if agency_id == "kemenkop":
+        return "Pusat (Jakarta)"
+    if agency_id == "bssn":
+        return "Pusat & Daerah"
+    if any(k in u for k in [
+        "UNIT PUSAT DAN", "PUSAT DAN KANTOR WILAYAH", "PUSAT DAN WILAYAH",
+        "PUSAT DAN BALAI", "SELURUH", "SATUAN KERJA MAHKAMAH AGUNG"
+    ]):
+        return "Pusat & Daerah"
+    if "REGIONAL" in u:
+        return "Daerah / Regional"
+    if any(k in u for k in [
+        "KANTOR WILAYAH", "KANWIL", "PERWAKILAN", "BALAI", "POLDA", "POLRES", "RUMKIT",
+        "KANTOR PENGAWASAN", "KPPBC", "KPPN", "KPP ", "UPT", "TAMAN NASIONAL", "BKSDA",
+        "BPDAS", "BPKH", "BPHL", "BP2SDM", "BPSKL", "KPH", "PANGKALAN SARANA",
+        "DAERAH", "PROVINSI", "KABUPATEN", "KOTA ", "KEJATI", "KEJARI"
+    ]):
+        if "MABES" in u and "POLDA" not in u:
+            return "Pusat (Jakarta)"
+        if "POLDA METRO JAYA" in u:
+            return "Pusat (Jakarta)"
+        return "Daerah / Regional"
+    if any(k in u for k in [
+        "UNIT PUSAT", "SEKRETARIAT JENDERAL", "SEKRETARIAT UTAMA", "SEKRETARIAT KEMENTERIAN",
+        "INSPEKTORAT", "DEPUTI", "DIREKTORAT JENDERAL", "PUSAT ", "BIRO ", "BADAN ",
+        "MABES", "BARESKRIM", "BAINTELKAM", "BAHARKAM", "KORLANTAS", "KORBRIMOB",
+        "DIVISI", "DIVHUKUM", "DIVHUBINTER", "DIVHUMAS", "DIVPROPAM", "DIVTIK",
+        "LEMDIKLAT", "STIK", "SSDM", "SOPS", "SRENA", "SLOG", "PUSDOKKES", "PUSKEU",
+        "PUSLABFOR", "PUSINAFIS", "PUSLITBANG", "PUSJARAH", "SETUM", "YANMA",
+        "SPOLRI", "ITWASUM", "DENSUS", "SAHLI", "KORTASTIPIDKOR", "JAKARTA"
+    ]):
+        return "Pusat (Jakarta)"
+    return "Pusat & Daerah"
+
+
+# ---------------- AGENCY PARSERS ---------------- #
+
+def parse_kemenhut(parsed_dir):
+    sal_map = {}
+    with open(os.path.join(parsed_dir, "Kemenhut/Pengumuman CPNS Kemenhut 2026/document.md"), encoding="utf-8") as f:
+        for line in f:
+            cols = parse_md_row(line)
+            if not cols or len(cols) < 6 or is_md_sep(cols):
+                continue
+            if re.fullmatch(r"\d+\.?", cols[0]):
+                jb = clean_ws(cols[1]).upper()
+                jb = re.sub(r"AHLI\s*PERTAMA", "AHLI PERTAMA", jb)
+                jb = re.sub(r"DAN\s*MULUT", "DAN MULUT", jb)
+                smin = parse_int(cols[4])
+                smax = parse_int(cols[5])
+                if smin > 100000:
+                    sal_map[jb] = (smin, smax)
+
+    with open(os.path.join(parsed_dir, "Kemenhut/Lampiran Pengumuman CPNS Kemenhut 2026/Lampiran Pengumuman CPNS Kemenhut 2026.json"), encoding="utf-8") as f:
+        data = json.load(f)
+
+    # Canonical fallback qualification list per jabatan (for multi-page qual wraps)
+    canon_qual = {}
+    for r in data["rows"]:
+        jb_k = clean_ws(r["jabatan"]).upper()
+        q = normalize_qual_list(r["kualifikasi_pendidikan"])
+        if len(q) > len(canon_qual.get(jb_k, [])):
+            canon_qual[jb_k] = q
+
+    rows = []
+    for r in data["rows"]:
+        jb = clean_ws(r["jabatan"])
+        jb_key = re.sub(r"\s+", " ", jb.upper())
+        smin, smax = sal_map.get(jb_key, (None, None))
+        if smin is None:
+            for k, v in sal_map.items():
+                if k.replace(" ", "") == jb_key.replace(" ", ""):
+                    smin, smax = v
+                    break
+        unit = clean_ws(r["unit_penempatan"])
+        quals = normalize_qual_list(r["kualifikasi_pendidikan"])
+        if not quals and jb_key in canon_qual:
+            quals = list(canon_qual[jb_key])
+        u, d, p, t = int(r["umum"]), int(r["disabilitas"]), int(r["putra_papua"]), int(r["jumlah"])
+        assert u + d + p == t
+        jb_up = jb.upper()
+        note = ""
+        if "POLISI KEHUTANAN" in jb_up:
+            note = "Ada SKB Tambahan Tes Kesehatan (gugur) dan Tes Kesamaptaan (30% Ahli Pertama / 40% Terampil & Pemula); tidak untuk formasi disabilitas."
+        elif "MANGGALA AGNI" in jb_up:
+            note = "Ada SKB Tambahan Tes Kesamaptaan (40%) dan surat sehat bebas buta warna; tidak untuk formasi disabilitas."
+        rows.append({
+            "agencyId": "kemenhut",
+            "jabatan": jb,
+            "unit": unit,
+            "lokasiGroup": classify_location(unit, "kemenhut"),
+            "quals": quals,
+            "jenjang": infer_jenjang(quals, jb),
+            "umum": u,
+            "cumlaude": 0,
+            "disabilitas": d,
+            "papua": p,
+            "belumDipecah": 0,
+            "total": t,
+            "salaryMin": smin,
+            "salaryMax": smax,
+            "notes": note,
+        })
+    assert len(rows) == 3281 and sum(x["total"] for x in rows) == 70000
+    assert sum(x["umum"] for x in rows) == 69274 and sum(x["disabilitas"] for x in rows) == 26 and sum(x["papua"] for x in rows) == 700
+    return rows
+
+
+def parse_ma(parsed_dir):
+    with open(os.path.join(parsed_dir, "Mahkamah Agung/Mahkamah Agung.md"), encoding="utf-8") as f:
+        lines = [l.rstrip("\n") for l in f]
+    raw_rows = []
+    for ln in range(22, 55):
+        cols = parse_md_row(lines[ln])
+        if not cols or len(cols) < 8 or is_md_sep(cols):
+            continue
+        if cols[0].lower() in ("no.", "no"):
+            continue
+        no, jb, kode, qual = clean_ws(cols[0]), clean_ws(cols[1]), clean_ws(cols[2]), clean_ws(cols[3])
+        if not no and not jb and raw_rows:
+            raw_rows[-1]["qual"] += " " + qual
+            continue
+        raw_rows.append({
+            "no": no, "jb": jb, "kode": kode, "qual": qual,
+            "u": parse_int(cols[4]), "d": parse_int(cols[5]), "p": parse_int(cols[6]), "t": parse_int(cols[7])
+        })
+
+    for i in range(len(raw_rows) - 1):
+        if raw_rows[i]["kode"] == "PDDI" and raw_rows[i + 1]["qual"].startswith("DAN DOKUMEN "):
+            raw_rows[i]["qual"] += " DAN DOKUMEN"
+            raw_rows[i + 1]["qual"] = raw_rows[i + 1]["qual"][len("DAN DOKUMEN "):]
+
+    rows = []
+    for r in raw_rows:
+        quals = normalize_qual_list(r["qual"])
+        assert r["u"] + r["d"] + r["p"] == r["t"]
+        note_parts = [f"Kode formasi: {r['kode']}"]
+        if r["kode"] in ("CHU", "CHG", "CHT"):
+            note_parts.append("IPK min 3,00; TOEFL ITP >= 475 / IELTS >= 5,0; SKB CAT 50% + Potensi Akademik 25% + Psikotes 15% + Wawancara 10%")
+        elif r["kode"] == "PTP":
+            note_parts.append("Usia maks 25 th; rata-rata ijazah >= 7,0; tinggi min P 165 cm / W 158 cm; SKB CAT 50% + Kesamaptaan 30% (gugur) + Psikotes 10% + Wawancara 10%")
+        else:
+            note_parts.append("IPK min 2,75; TOEFL ITP >= 450 / IELTS >= 5,0; SKB CAT 50% + Potensi Akademik 40% + Wawancara 10%")
+        rows.append({
+            "agencyId": "ma",
+            "jabatan": r["jb"],
+            "unit": "Satuan Kerja Mahkamah Agung dan Badan Peradilan di Bawahnya (Pusat & Daerah)",
+            "lokasiGroup": "Pusat & Daerah",
+            "quals": quals,
+            "jenjang": infer_jenjang(quals, r["jb"]),
+            "umum": r["u"],
+            "cumlaude": 0,
+            "disabilitas": r["d"],
+            "papua": r["p"],
+            "belumDipecah": 0,
+            "total": r["t"],
+            "salaryMin": None,
+            "salaryMax": None,
+            "notes": "; ".join(note_parts),
+        })
+    assert len(rows) == 18 and sum(x["total"] for x in rows) == 4430
+    return rows
+
+
+def parse_bpkp(parsed_dir):
+    with open(os.path.join(parsed_dir, "BPKP/BPKP RINCIAN/BPKP RINCIAN.json"), encoding="utf-8") as f:
+        rinc = json.load(f)
+
+    def norm_bpkp_key(name: str) -> str:
+        s = clean_ws(name)
+        s = re.sub(r"\s+\d[\d.]*\s+formasi.*$", "", s, flags=re.I)
+        s = re.sub(r"\s*\(([^)]+)\)", r" - \1", s)
+        s = re.sub(r"\s*-\s*", " - ", s)
+        return re.sub(r"\s+", " ", s).strip()
+
+    job_meta = {}
+    current_key = None
+    for tbl in rinc["tables"]:
+        for row in tbl["data"]["grid"]:
+            c0, c1, c2, c3 = [clean_ws(c["text"]) for c in row[:4]]
+            if c0 == "No" and c1 == "Jabatan":
+                continue
+            if "Kualifikasi Pendidikan" in c1:
+                idx = c1.find("Kualifikasi Pendidikan")
+                qtxt = c1[idx + len("Kualifikasi Pendidikan"):].lstrip(": ")
+                if current_key:
+                    job_meta[current_key]["qual"] += "; " + qtxt
+            else:
+                if not c1:
+                    continue
+                c1_clean = re.sub(r"(\d[\d.]*\s+formasi)\s+Komunikasi$", r"\1", c1, flags=re.I)
+                k = norm_bpkp_key(c1_clean)
+                current_key = k
+                nums = re.findall(r"(\d{1,2}\.\d{3}\.\d{3})", c3)
+                smin = int(nums[0].replace(".", "")) if len(nums) >= 1 else None
+                smax = int(nums[1].replace(".", "")) if len(nums) >= 2 else smin
+                job_meta[k] = {"qual": "", "smin": smin, "smax": smax}
+
+    with open(os.path.join(parsed_dir, "BPKP/BPKP ALOKASI/BPKP ALOKASI.json"), encoding="utf-8") as f:
+        alok = json.load(f)
+
+    agg = defaultdict(lambda: {"umum": 0, "disabilitas": 0})
+    order = []
+    for tbl in alok["tables"]:
+        for row in tbl["data"]["grid"]:
+            if len(row) < 5:
+                continue
+            c0, c1, c2, c3, c4 = [clean_ws(c["text"]) for c in row[:5]]
+            if c0 == "No" or not re.fullmatch(r"\d+", c0):
+                continue
+            jb = norm_bpkp_key(c1)
+            unit = c3
+            qty = parse_int(c4)
+            key = (jb, unit)
+            if key not in agg:
+                order.append(key)
+            if "disabilitas" in c2.lower():
+                agg[key]["disabilitas"] += qty
+            else:
+                agg[key]["umum"] += qty
+
+    aliases = {
+        "Penelaah Teknis Kebijakan - Analis Pendidikan dan Pelatihan": "Penelaah Teknis Kebijakan - Analis Diklat",
+        "Pengolah Data dan Informasi - Pengelola Pendidikan dan Pelatihan": "Pengolah Data dan Informasi - Pengelola Diklat",
+        "Penelaah Teknis Kebijakan - Analis Barang Milik Negara dan Pengadaan Barang/Jasa": "Penelaah Teknis Kebijakan - Analis BMN dan PBJ",
+        "Penelaah Teknis Kebijakan - Analis Barang Milik Negara dan Pengadaan Barang dan Jasa": "Penelaah Teknis Kebijakan - Analis BMN dan PBJ",
+    }
+
+    def find_meta(jb):
+        jb_m = aliases.get(jb, jb)
+        if jb_m in job_meta:
+            return job_meta[jb_m]
+        low = jb_m.lower().replace("rumpun ", "").replace(" - ", " ").replace("pendidikan dan pelatihan", "diklat")
+        for k, v in job_meta.items():
+            kl = k.lower().replace("rumpun ", "").replace(" - ", " ")
+            if low == kl or low in kl or kl in low:
+                return v
+        raise KeyError(f"BPKP meta missing: {jb}")
+
+    rows = []
+    for jb, unit in order:
+        m = find_meta(jb)
+        quals = normalize_qual_list(m["qual"])
+        u, d = agg[(jb, unit)]["umum"], agg[(jb, unit)]["disabilitas"]
+        rows.append({
+            "agencyId": "bpkp",
+            "jabatan": jb,
+            "unit": unit,
+            "lokasiGroup": classify_location(unit, "bpkp"),
+            "quals": quals,
+            "jenjang": infer_jenjang(quals, jb),
+            "umum": u,
+            "cumlaude": 0,
+            "disabilitas": d,
+            "papua": 0,
+            "belumDipecah": 0,
+            "total": u + d,
+            "salaryMin": m["smin"],
+            "salaryMax": m["smax"],
+            "notes": "",
+        })
+    assert sum(x["total"] for x in rows) == 2007 and sum(x["umum"] for x in rows) == 1966 and sum(x["disabilitas"] for x in rows) == 41
+    return rows
+
+
+def parse_kemenkeu(parsed_dir):
+    with open(os.path.join(parsed_dir, "CPNS Kemenkeu/CPNS Kemenkeu.md"), encoding="utf-8") as f:
+        lines = [l.rstrip("\n") for l in f]
+    rows = []
+    for line in lines[68:]:
+        cols = parse_md_row(line)
+        if not cols or len(cols) < 5 or is_md_sep(cols):
+            continue
+        if not re.fullmatch(r"\d+", clean_ws(cols[0])):
+            continue
+        jb = clean_ws(cols[1])
+        jb = re.sub(r"\bKEBUAKAN\b|\bKEBUJAKAN\b", "KEBIJAKAN", jb)
+        jb = re.sub(r"KELAS 1\b", "KELAS I", jb)
+        qual_raw = clean_ws(cols[2])
+        qual_raw = re.sub(r"S-1([A-Z])", r"S-1 \1", qual_raw)
+        qual_raw = re.sub(r"D-III([A-Z])", r"D-III \1", qual_raw)
+        qual_raw = re.sub(r"D-IV([A-Z])", r"D-IV \1", qual_raw)
+        qty = parse_int(cols[3])
+        unit = clean_ws(cols[4]).replace("CUKA1", "CUKAI").replace("CUKA!", "CUKAI")
+        unit = re.sub(r"\s*\|\s*", " | ", unit)
+        quals = normalize_qual_list(qual_raw)
+        rows.append({
+            "agencyId": "kemenkeu",
+            "jabatan": jb,
+            "unit": unit,
+            "lokasiGroup": classify_location(unit, "kemenkeu"),
+            "quals": quals,
+            "jenjang": infer_jenjang(quals, jb),
+            "umum": 0,
+            "cumlaude": 0,
+            "disabilitas": 0,
+            "papua": 0,
+            "belumDipecah": qty,
+            "total": qty,
+            "salaryMin": None,
+            "salaryMax": None,
+            "notes": "Sumber: KepmenPANRB No. 675/2026 (pembagian Umum/Cum Laude/Disabilitas/Papua menunggu Pengumuman Seleksi resmi Kemenkeu).",
+        })
+    assert len(rows) == 374 and sum(x["total"] for x in rows) == 1915
+    return rows
+
+
+def parse_kejagung(parsed_dir):
+    with open(os.path.join(parsed_dir, "KEJAKSAAN PENGUMUMAN/KEJAKSAAN PENGUMUMAN.md"), encoding="utf-8") as f:
+        lines = [l.rstrip("\n") for l in f]
+    raw = []
+    kategori = "Tenaga Teknis"
+    for line in lines[12:49]:
+        cols = parse_md_row(line)
+        if not cols or len(cols) < 8 or is_md_sep(cols):
+            continue
+        c0 = clean_ws(cols[0])
+        if c0.upper() in ("NO.", "NO", "TOTAL"):
+            continue
+        if "TENAGA TEKNIS" in c0.upper():
+            kategori = "Tenaga Teknis"
+            continue
+        if "TENAGA KESEHATAN" in c0.upper():
+            kategori = "Tenaga Kesehatan"
+            continue
+        jb, qual = clean_ws(cols[1]), clean_ws(cols[2])
+        if not c0 and jb and raw:
+            raw[-1]["jb"] += " " + jb
+            continue
+        raw.append({
+            "kat": kategori, "jb": jb, "qual": qual,
+            "u": parse_int(cols[3]), "cl": parse_int(cols[4]),
+            "d": parse_int(cols[5]), "p": parse_int(cols[6]), "t": parse_int(cols[7]),
+        })
+    for i in range(len(raw) - 1):
+        if raw[i]["jb"].endswith("Forensik dan") and raw[i + 1]["jb"].startswith("Medikolegal "):
+            raw[i]["jb"] += " Medikolegal"
+            raw[i + 1]["jb"] = raw[i + 1]["jb"][len("Medikolegal "):]
+
+    rows = []
+    for r in raw:
+        assert r["u"] + r["cl"] + r["d"] + r["p"] == r["t"]
+        quals = normalize_qual_list(r["qual"])
+        note = f"Kelompok: {r['kat']}."
+        if "Jaksa Ahli Pertama" in r["jb"]:
+            note += " Usia maks 24 tahun."
+        elif "Spesialis" in r["jb"] or "Sub Spesialis" in r["jb"]:
+            note += " Usia maks 40 tahun."
+        rows.append({
+            "agencyId": "kejagung",
+            "jabatan": r["jb"],
+            "unit": "Seluruh Satuan Kerja Kejaksaan RI (Kejagung, Kejati, Kejari, RSU Adhyaksa)",
+            "lokasiGroup": "Pusat & Daerah",
+            "quals": quals,
+            "jenjang": infer_jenjang(quals, r["jb"]),
+            "umum": r["u"],
+            "cumlaude": r["cl"],
+            "disabilitas": r["d"],
+            "papua": r["p"],
+            "belumDipecah": 0,
+            "total": r["t"],
+            "salaryMin": None,
+            "salaryMax": None,
+            "notes": note,
+        })
+    assert len(rows) == 24 and sum(x["total"] for x in rows) == 1660
+    return rows
+
+
+def parse_kemenkum(parsed_dir):
+    with open(os.path.join(parsed_dir, "Kemenkum/Kemenkum.md"), encoding="utf-8") as f:
+        lines = [l.rstrip("\n") for l in f]
+    raw = []
+    for line in lines[263:301]:
+        cols = parse_md_row(line)
+        if not cols or len(cols) < 9 or is_md_sep(cols):
+            continue
+        c0, c1, c2 = clean_ws(cols[0]), clean_ws(cols[1]), clean_ws(cols[2])
+        if c0.lower() in ("no.", "no") or c1.lower() == "jabatan" or "jumlah kebutuhan" in c0.lower():
+            continue
+        if not c0 and not c1 and c2 and raw:
+            raw[-1]["qual"] += " " + c2
+            continue
+        if not re.fullmatch(r"\d+\.?", c0):
+            continue
+        raw.append({
+            "jb": c1, "qual": c2, "unit": clean_ws(cols[3]),
+            "u": parse_int(cols[4]), "cl": parse_int(cols[5]),
+            "d": parse_int(cols[6]), "p": parse_int(cols[7]), "t": parse_int(cols[8]),
+        })
+    rows = []
+    for r in raw:
+        assert r["u"] + r["cl"] + r["d"] + r["p"] == r["t"]
+        quals = normalize_qual_list(r["qual"])
+        rows.append({
+            "agencyId": "kemenkum",
+            "jabatan": r["jb"],
+            "unit": r["unit"],
+            "lokasiGroup": classify_location(r["unit"], "kemenkum"),
+            "quals": quals,
+            "jenjang": infer_jenjang(quals, r["jb"]),
+            "umum": r["u"],
+            "cumlaude": r["cl"],
+            "disabilitas": r["d"],
+            "papua": r["p"],
+            "belumDipecah": 0,
+            "total": r["t"],
+            "salaryMin": None,
+            "salaryMax": None,
+            "notes": "SKB murni CAT BKN (bobot 60%).",
+        })
+    assert len(rows) == 15 and sum(x["total"] for x in rows) == 1297
+    return rows
+
+
+def parse_kemenham(parsed_dir):
+    with open(os.path.join(parsed_dir, "Kemenham/Kemenham.md"), encoding="utf-8") as f:
+        lines = [l.rstrip("\n") for l in f]
+    sal_map = {}
+    for line in lines[283:295]:
+        cols = parse_md_row(line)
+        if not cols or len(cols) < 4 or is_md_sep(cols):
+            continue
+        if re.fullmatch(r"\d+", clean_ws(cols[0])):
+            jb = clean_ws(cols[1]).upper()
+            nums = re.findall(r"Rp\s*([\d.]+)", cols[3])
+            if nums:
+                smin = int(nums[0].replace(".", ""))
+                smax = int(nums[1].replace(".", "")) if len(nums) > 1 else smin
+                sal_map[jb] = (smin, smax)
+
+    raw = []
+    for line in lines[243:267]:
+        cols = parse_md_row(line)
+        if not cols or len(cols) < 9 or is_md_sep(cols):
+            continue
+        c0, c1, c2 = clean_ws(cols[0]), clean_ws(cols[1]), clean_ws(cols[2])
+        if c0.upper() == "NO" or c1.upper() == "TOTAL":
+            continue
+        if not c0 and not c1 and c2 and raw:
+            raw[-1]["qual"] += " " + c2
+            continue
+        if not re.fullmatch(r"\d+", c0):
+            continue
+        raw.append({
+            "jb": c1, "qual": c2,
+            "u": parse_int(cols[3]), "d": parse_int(cols[4]),
+            "cl": parse_int(cols[5]), "p": parse_int(cols[6]),
+            "t": parse_int(cols[7]), "unit": clean_ws(cols[8]),
+        })
+    rows = []
+    for r in raw:
+        assert r["u"] + r["cl"] + r["d"] + r["p"] == r["t"]
+        quals = normalize_qual_list(r["qual"])
+        smin, smax = sal_map.get(r["jb"].upper(), (None, None))
+        rows.append({
+            "agencyId": "kemenham",
+            "jabatan": r["jb"].title().replace("Barang/Jasa", "Barang/Jasa"),
+            "unit": r["unit"].title(),
+            "lokasiGroup": classify_location(r["unit"], "kemenham"),
+            "quals": quals,
+            "jenjang": infer_jenjang(quals, r["jb"]),
+            "umum": r["u"],
+            "cumlaude": r["cl"],
+            "disabilitas": r["d"],
+            "papua": r["p"],
+            "belumDipecah": 0,
+            "total": r["t"],
+            "salaryMin": smin,
+            "salaryMax": smax,
+            "notes": "",
+        })
+    assert len(rows) == 8 and sum(x["total"] for x in rows) == 1000
+    return rows
+
+
+def parse_kemenkop(parsed_dir):
+    # Canonical job title map for Lampiran I (by Lampiran I row number 1..33)
+    canon_jobs = {
+        "1": "Analis Anggaran Ahli Pertama",
+        "2": "Analis Hukum Ahli Pertama",
+        "3": "Analis Kebijakan Ahli Pertama",
+        "4": "Analis Pengelolaan Keuangan APBN Ahli Pertama",
+        "5": "Analis Sumber Daya Manusia Aparatur Ahli Pertama",
+        "6": "Apoteker Ahli Pertama",
+        "7": "Arsiparis Ahli Pertama",
+        "8": "Arsiparis Terampil",
+        "9": "Asesor Sumber Daya Manusia Aparatur Ahli Pertama",
+        "10": "Auditor Ahli Pertama",
+        "11": "Auditor Terampil",
+        "12": "Dokter Ahli Pertama",
+        "13": "Dokter Gigi Ahli Pertama",
+        "14": "Penata Keprotokolan",
+        "15": "Penata Laksana Barang Terampil",
+        "16": "Penelaah Teknis Kebijakan",
+        "17": "Penerjemah Ahli Pertama",
+        "18": "Pengawas Koperasi Ahli Pertama",
+        "19": "Pengelola Pengadaan Barang/Jasa Ahli Pertama",
+        "20": "Pengembang Kewirausahaan Ahli Pertama",
+        "21": "Pengolah Data dan Informasi",
+        "22": "Penyuluh Hukum Ahli Pertama",
+        "23": "Perancang Peraturan Perundang-undangan Ahli Pertama",
+        "24": "Perencana Ahli Pertama",
+        "25": "Pranata Hubungan Masyarakat Ahli Pertama",
+        "26": "Pranata Hubungan Masyarakat Terampil",
+        "27": "Pranata Keuangan APBN Terampil",
+        "28": "Pranata Komputer Ahli Pertama",
+        "29": "Pranata Komputer Terampil",
+        "30": "Pranata Sumber Daya Manusia Aparatur Terampil",
+        "31": "Statistisi Ahli Pertama",
+        "32": "Terapis Gigi dan Mulut Ahli Pertama",
+        "33": "Terapis Gigi dan Mulut Terampil",
+    }
+
+    part_files = sorted(glob.glob(os.path.join(parsed_dir, "Kemenkop/parts/*/document.json")))
+    raw = []
+    cur_jb = ""
+    last_qual_by_jb = {}
+    started = False
+
+    def tokenize_num_cell(v):
+        v = clean_ws(v)
+        if not v:
+            return []
+        if re.fullmatch(r"(?:\d+|-)(?:\s+(?:\d+|-))*", v):
+            return v.split()
+        return None
+
+    for pf in part_files:
+        d = json.load(open(pf, encoding="utf-8"))
+        for tbl in d["tables"]:
+            grid = tbl["data"]["grid"]
+            if not grid or len(grid[0]) < 7:
+                continue
+            for r in grid:
+                cs = [clean_ws(c["text"]) for c in r]
+                joined = " ".join(cs).upper()
+                if "JUMLAH TOTAL" in joined or "UNIT PENEMPATAN" in joined or "ALOKASI FORMASI" in joined:
+                    if "UNIT PENEMPATAN" in joined:
+                        started = True
+                    continue
+                if not started and any("KEMENTERIAN KOPERASI" in c.upper() for c in cs):
+                    started = True
+                if not started:
+                    continue
+
+                # Detect job number on left
+                if re.fullmatch(r"\d+", cs[0]) and cs[0] in canon_jobs:
+                    cur_jb = canon_jobs[cs[0]]
+                else:
+                    m_no = re.match(r"^(\d+)\s+[A-Za-z]", cs[0])
+                    if m_no and m_no.group(1) in canon_jobs:
+                        cur_jb = canon_jobs[m_no.group(1)]
+
+                # Collect trailing numeric tokens (handles "- -" and blanks)
+                nums = []
+                idx = len(cs) - 1
+                while idx >= 0 and len(nums) < 5:
+                    v = cs[idx]
+                    if v == "":
+                        idx -= 1
+                        continue
+                    toks = tokenize_num_cell(v)
+                    if toks is not None:
+                        nums = toks + nums
+                        idx -= 1
+                    else:
+                        # Handle Pranata Humas Terampil where Umum count "2" merged into end of qual cell
+                        m_trail = re.search(r"^(.*?\S)\s+(\d+)$", v)
+                        if m_trail and len(nums) == 4:
+                            nums = [m_trail.group(2)] + nums
+                            cs[idx] = m_trail.group(1)
+                        break
+
+                left = [c for c in cs[:idx + 1] if c]
+                if len(nums) != 5:
+                    # Continuation row: append qualification text to previous row
+                    if raw and left:
+                        extra = " ".join(left)
+                        if "Kementerian Koperasi" not in extra and "undangan Ahli Pertama" not in extra:
+                            raw[-1]["qual"] += " " + extra
+                    continue
+
+                u, cl, di, pa, tot = [0 if x == "-" else int(x) for x in nums]
+                assert u + cl + di + pa == tot, f"Kemenkop sum mismatch: {nums} {cs}"
+
+                # Separate unit and qualification from left cells
+                # Strip leading job number / job title cells
+                unit_parts = []
+                qual_parts = []
+                for cell in left:
+                    if re.fullmatch(r"\d+", cell):
+                        continue
+                    # Remove leading job title if merged into unit cell (e.g., "PENELAAH TEKNIS KEBIJAKAN Kementerian...")
+                    cell_clean = re.sub(r"^\d+\s+", "", cell)
+                    if cell_clean.lower() == cur_jb.lower():
+                        continue
+                    if cur_jb and cell_clean.upper().startswith(cur_jb.upper() + " "):
+                        cell_clean = cell_clean[len(cur_jb):].strip()
+                    # Check if cell contains degree prefix (or Profesi / Dokter)
+                    m_deg = re.search(r"\b(S-[123]|D-(?:IV|III|II|I)|PROFESI\b|DOKTER\b|APOTEKER\b|SLTA\b)", cell_clean, flags=re.I)
+                    if m_deg and "Kementerian" not in cell_clean[m_deg.start():]:
+                        before = cell_clean[:m_deg.start()].strip(" |-")
+                        after = cell_clean[m_deg.start():].strip()
+                        if before and ("Kementerian" in before or "Deputi" in before or "Sekretariat" in before or "Biro" in before or "Inspektorat" in before or "Bidang" in before):
+                            unit_parts.append(before)
+                        qual_parts.append(after)
+                    else:
+                        unit_parts.append(cell_clean)
+
+                unit_txt = re.sub(r"\s*\|\s*", " | ", " ".join(unit_parts)).strip()
+                qual_txt = " ".join(qual_parts).strip()
+                if not qual_txt and cur_jb in ("Apoteker Ahli Pertama", "Dokter Ahli Pertama", "Dokter Gigi Ahli Pertama"):
+                    qual_txt = {"Apoteker Ahli Pertama": "PROFESI APOTEKER", "Dokter Ahli Pertama": "PROFESI DOKTER", "Dokter Gigi Ahli Pertama": "PROFESI DOKTER GIGI"}[cur_jb]
+                if qual_txt:
+                    last_qual_by_jb[cur_jb] = qual_txt
+                elif cur_jb in last_qual_by_jb:
+                    qual_txt = last_qual_by_jb[cur_jb]
+
+                raw.append({
+                    "jb": cur_jb,
+                    "unit": unit_txt or "Kementerian Koperasi (Kantor Pusat Jakarta)",
+                    "qual": qual_txt,
+                    "u": u, "cl": cl, "d": di, "p": pa, "t": tot,
+                })
+
+    rows = []
+    for r in raw:
+        quals = normalize_qual_list(r["qual"])
+        rows.append({
+            "agencyId": "kemenkop",
+            "jabatan": r["jb"],
+            "unit": r["unit"],
+            "lokasiGroup": "Pusat (Jakarta)",
+            "quals": quals,
+            "jenjang": infer_jenjang(quals, r["jb"]),
+            "umum": r["u"],
+            "cumlaude": r["cl"],
+            "disabilitas": r["d"],
+            "papua": r["p"],
+            "belumDipecah": 0,
+            "total": r["t"],
+            "salaryMin": None,
+            "salaryMax": None,
+            "notes": "Seluruh penempatan di Kantor Pusat Kementerian Koperasi (Jakarta); SKB murni CAT BKN.",
+        })
+    assert sum(x["total"] for x in rows) == 986, f"Kemenkop total={sum(x['total'] for x in rows)}"
+    assert sum(x["umum"] for x in rows) == 936
+    assert sum(x["cumlaude"] for x in rows) == 10
+    assert sum(x["disabilitas"] for x in rows) == 20
+    assert sum(x["papua"] for x in rows) == 20
+    return rows
+
+
+def parse_bpk(parsed_dir):
+    with open(os.path.join(parsed_dir, "BPK/BPK/BPK.json"), encoding="utf-8") as f:
+        d = json.load(f)
+    rows = []
+    cur_jb, cur_reg, cur_qual = "", "", ""
+    for ti in (4, 5, 6):
+        for r in d["tables"][ti]["data"]["grid"]:
+            cells = [clean_ws(c["text"]) for c in r]
+            if len(cells) < 8:
+                continue
+            c0, c1, c2, c3, c4, c5, c6, c7 = cells[:8]
+            if c0.lower() in ("no.", "no") or c3.lower() in ("kualifikasi pendidikan", "pendidikan"):
+                continue
+            if c1:
+                if c1 != cur_jb:
+                    cur_qual = ""
+                cur_jb = c1
+            if c2 and not c2.lower().startswith("jumlah"):
+                cur_reg = c2
+            if c3.lower().startswith("jumlah") or c0.lower().startswith("jumlah") or "jumlah total" in " ".join(cells).lower():
+                continue
+            u, p, di, t = parse_int(c4), parse_int(c5), parse_int(c6), parse_int(c7)
+            if t == 0 and u + p + di == 0:
+                continue
+            assert u + p + di == t
+            if c3:
+                cur_qual = c3
+            elif not cur_qual and "Analis Hukum" in cur_jb:
+                cur_qual = "S-1 Ilmu Hukum/ S-1 Hukum"
+            quals = normalize_qual_list(cur_qual)
+            jb_clean = re.sub(r"^(?:Jabatan Fungsional \(JF\)|JF|Jabatan Pelaksana \(Japel\)|Japel)\s+", "", cur_jb)
+            rows.append({
+                "agencyId": "bpk",
+                "jabatan": jb_clean,
+                "unit": cur_reg,
+                "lokasiGroup": "Daerah / Regional",
+                "quals": quals,
+                "jenjang": infer_jenjang(quals, jb_clean),
+                "umum": u,
+                "cumlaude": 0,
+                "disabilitas": di,
+                "papua": p,
+                "belumDipecah": 0,
+                "total": t,
+                "salaryMin": None,
+                "salaryMax": None,
+                "notes": "Pemilihan penempatan berbasis regional di SSCASN (Sumatera, Jawa, Kalimantan, atau Sulawesi-Maluku-Papua-Bali-Nusra).",
+            })
+    assert sum(x["total"] for x in rows) == 952 and sum(x["umum"] for x in rows) == 920 and sum(x["disabilitas"] for x in rows) == 20 and sum(x["papua"] for x in rows) == 12
+    return rows
+
+
+def parse_polri(parsed_dir):
+    with open(os.path.join(parsed_dir, "POLRI CPNS/document.md"), encoding="utf-8") as f:
+        lines = [l.rstrip("\n") for l in f]
+    raw = []
+    for i in range(330, 2343):
+        cols = parse_md_row(lines[i])
+        if not cols or len(cols) < 9 or is_md_sep(cols):
+            continue
+        c0 = clean_ws(cols[0])
+        if c0 in ("NO", "1") and clean_ws(cols[1]) in ("JABATAN", "2"):
+            continue
+        if "JUMLAH" in c0.upper() or "JUMLAH" in clean_ws(cols[1]).upper():
+            continue
+        if not re.fullmatch(r"\d+\.?", c0):
+            if raw and not c0 and not clean_ws(cols[1]) and clean_ws(cols[3]):
+                raw[-1]["qual"] += " | " + clean_ws(cols[3])
+            continue
+        raw.append({
+            "jb": clean_ws(cols[1]), "unit": clean_ws(cols[2]), "qual": clean_ws(cols[3]),
+            "cl": parse_int(cols[4]), "p": parse_int(cols[5]),
+            "d": parse_int(cols[6]), "u": parse_int(cols[7]), "t": parse_int(cols[8]),
+        })
+    rows = []
+    for r in raw:
+        assert r["u"] + r["cl"] + r["d"] + r["p"] == r["t"]
+        quals = normalize_qual_list(r["qual"])
+        rows.append({
+            "agencyId": "polri",
+            "jabatan": r["jb"],
+            "unit": r["unit"],
+            "lokasiGroup": classify_location(r["unit"], "polri"),
+            "quals": quals,
+            "jenjang": infer_jenjang(quals, r["jb"]),
+            "umum": r["u"],
+            "cumlaude": r["cl"],
+            "disabilitas": r["d"],
+            "papua": r["p"],
+            "belumDipecah": 0,
+            "total": r["t"],
+            "salaryMin": None,
+            "salaryMax": None,
+            "notes": "",
+        })
+    assert sum(x["total"] for x in rows) == 750 and sum(x["umum"] for x in rows) == 722 and sum(x["cumlaude"] for x in rows) == 9 and sum(x["disabilitas"] for x in rows) == 15 and sum(x["papua"] for x in rows) == 4
+    return rows
+
+
+def parse_bssn(parsed_dir):
+    with open(os.path.join(parsed_dir, "CPNS BSSN/CPNS BSSN.md"), encoding="utf-8") as f:
+        lines = [l.rstrip("\n") for l in f]
+    cols = parse_md_row(lines[246])
+    quals = normalize_qual_list(cols[2])
+    u, d, t = parse_int(cols[5]), parse_int(cols[6]), parse_int(cols[7])
+    assert u == 196 and d == 4 and t == 200
+    return [{
+        "agencyId": "bssn",
+        "jabatan": clean_ws(cols[1]),
+        "unit": f"{clean_ws(cols[3])} ({clean_ws(cols[4])})",
+        "lokasiGroup": "Pusat & Daerah",
+        "quals": quals,
+        "jenjang": infer_jenjang(quals, cols[1]),
+        "umum": u,
+        "cumlaude": 0,
+        "disabilitas": d,
+        "papua": 0,
+        "belumDipecah": 0,
+        "total": t,
+        "salaryMin": None,
+        "salaryMax": None,
+        "notes": "Nilai rapor Matematika dan Bahasa Inggris minimal 80,00 (sem I-VI); tidak buta warna; siap piket 24/7.",
+    }]
+
+
+# ---------------- MASTER METADATA ---------------- #
+
+AGENCIES_META = [
+    # 10 Pengumuman Lengkap
+    {
+        "id": "kemenhut",
+        "name": "Kementerian Kehutanan",
+        "shortName": "Kemenhut",
+        "status": "lengkap",
+        "statusLabel": "Pengumuman Lengkap",
+        "docNumber": "Pengumuman CPNS Kemenhut TA 2026 (Lampiran 630 hal.)",
+        "minIpk": 3.00,
+        "minIpkLabel": "3,00 (D-III/S-1); 3,25 (S-2); SLTA/SMK tanpa IPK",
+        "maxAge": "18-35 tahun",
+        "skbType": "CAT + Tambahan (jabatan tertentu)",
+        "skbCategory": "campuran",
+        "skbDetails": "CAT BKN (100% SKB untuk jabatan umum/teknis); tambahan Tes Kesehatan (gugur) & Kesamaptaan khusus Polisi Kehutanan (30-40%) dan Kesamaptaan untuk Manggala Agni (40%).",
+        "salaryLabel": "Rp2,18 jt - Rp8,50 jt",
+        "salaryMin": 2184000,
+        "salaryMax": 8500000,
+        "bond": "Mengacu ketentuan nasional ASN.",
+        "specialRules": "Pelamar nakes wajib STR aktif; Polhut, Manggala Agni, PEH, Penyuluh Kehutanan, dan Perawat Satwa Liar tidak dialokasikan untuk disabilitas.",
+        "officialUrl": "https://casn.kehutanan.go.id",
+        "dataNotes": "3.281 baris rincian penempatan terverifikasi dari Lampiran resmi (630 halaman).",
+    },
+    {
+        "id": "ma",
+        "name": "Mahkamah Agung RI",
+        "shortName": "Mahkamah Agung",
+        "status": "lengkap",
+        "statusLabel": "Pengumuman Lengkap",
+        "docNumber": "34/SEK/PENG.KP1.1.2/XI/2026 (KepmenPANRB 643/2026)",
+        "minIpk": 2.75,
+        "minIpkLabel": "3,00 (Calon Hakim S-1); 2,75 (D-III/S-1 lain); ijazah >= 7,0 (SLTA)",
+        "maxAge": "18-25 th (SLTA Pengamanan); 18-35 th (lainnya)",
+        "skbType": "CAT + Tambahan",
+        "skbCategory": "tambahan",
+        "skbDetails": "CAT BKN 50% + Potensi Akademik 25-40% + Wawancara 10% (+ Psikotes 15% utk Cakim; Kesamaptaan 30% gugur + Psikotes 10% utk SLTA Pengamanan).",
+        "salaryLabel": "Lihat SSCASN",
+        "salaryMin": None,
+        "salaryMax": None,
+        "bond": "Sanksi sesuai aturan Panselnas bila mengundurkan diri setelah lulus.",
+        "specialRules": "Wajib sertifikat bahasa Inggris <= 2 tahun (TOEFL ITP 475 / IELTS 5,0 untuk Cakim; 450 untuk jabatan lain kecuali SLTA). SLTA tinggi min Pria 165 cm / Wanita 158 cm.",
+        "officialUrl": "https://www.mahkamahagung.go.id",
+        "dataNotes": "18 jabatan terverifikasi total 4.430 formasi.",
+    },
+    {
+        "id": "bpkp",
+        "name": "Badan Pengawasan Keuangan dan Pembangunan",
+        "shortName": "BPKP",
+        "status": "lengkap",
+        "statusLabel": "Pengumuman Lengkap",
+        "docNumber": "KP.00.01/PENG-2/SU/02/2026 (KepmenPANRB 640/2026)",
+        "minIpk": 3.00,
+        "minIpkLabel": "3,00 (skala 4,00)",
+        "maxAge": "18-35 tahun",
+        "skbType": "CAT + Tambahan",
+        "skbCategory": "tambahan",
+        "skbDetails": "CAT BKN 50% + Psikotes 40% (ambang batas min 61) + Wawancara 10%.",
+        "salaryLabel": "Rp7,70 jt - Rp11,50 jt",
+        "salaryMin": 7700000,
+        "salaryMax": 11500000,
+        "bond": "Ikatan wajib kerja; denda ganti rugi Rp50.000.000 jika mengundurkan diri.",
+        "specialRules": "Transkrip nilai wajib asli (bukan sementara); perguruan tinggi dan prodi terakreditasi BAN-PT.",
+        "officialUrl": "https://rekrutmen.bpkp.go.id",
+        "dataNotes": "10 jabatan (21 rumpun) di 547 kombinasi jabatan-unit kerja, total 2.007 formasi.",
+    },
+    {
+        "id": "kemenkeu",
+        "name": "Kementerian Keuangan",
+        "shortName": "Kemenkeu",
+        "status": "sk_sementara",
+        "statusLabel": "SK Penetapan (Belum Pengumuman)",
+        "docNumber": "KepmenPANRB No. 675 Tahun 2026",
+        "minIpk": None,
+        "minIpkLabel": "Menunggu Pengumuman Seleksi Kemenkeu",
+        "maxAge": "Menunggu Pengumuman Seleksi Kemenkeu",
+        "skbType": "Menunggu Pengumuman",
+        "skbCategory": "belum_rilis",
+        "skbDetails": "Rincian bobot SKB, IPK minimal, dan pemecahan jenis kebutuhan (Umum/Cum Laude/Disabilitas/Papua) belum terbit di Pengumuman resmi Kemenkeu.",
+        "salaryLabel": "Menunggu Pengumuman / SSCASN",
+        "salaryMin": None,
+        "salaryMax": None,
+        "bond": "Menunggu Pengumuman Seleksi Kemenkeu.",
+        "specialRules": "Data saat ini bersumber dari SK Penetapan Kebutuhan Tenaga Teknis (374 baris, 1.915 formasi). Pantau portal resmi Kemenkeu untuk syarat rinci.",
+        "officialUrl": "https://rekrutmen.kemenkeu.go.id",
+        "dataNotes": "Jenis kebutuhan (Umum/Khusus) belum dipecah; seluruh 1.915 kursi dicatat terpisah sebagai 'Belum Dipecah'.",
+    },
+    {
+        "id": "kejagung",
+        "name": "Kejaksaan Agung RI",
+        "shortName": "Kejaksaan Agung",
+        "status": "lengkap",
+        "statusLabel": "Pengumuman Lengkap",
+        "docNumber": "PENG-1/C/Cp.2/11/2026 (KepmenPANRB 638/2026)",
+        "minIpk": 3.00,
+        "minIpkLabel": "3,00 (Umum); 2,75 (Disabilitas & Papua)",
+        "maxAge": "Maks 24 th (Jaksa); 35 th (Teknis/Nakes); 40 th (Spesialis)",
+        "skbType": "CAT + Tambahan",
+        "skbCategory": "tambahan",
+        "skbDetails": "CAT BKN 50% + Praktik Kerja 40% + Wawancara 10% + Tes Kesehatan Jasmani, Jiwa, dan Psikotes (bersifat menggugurkan).",
+        "salaryLabel": "Lihat SSCASN",
+        "salaryMin": None,
+        "salaryMax": None,
+        "bond": "Tidak mengajukan pindah minimal 5 tahun sejak diangkat.",
+        "specialRules": "Terdiri dari 3 jabatan Tenaga Teknis (1.380) dan 21 jabatan Tenaga Kesehatan (280). Jaksa tidak membuka formasi khusus disabilitas.",
+        "officialUrl": "https://rekrutmen.kejaksaan.go.id",
+        "dataNotes": "24 jabatan terverifikasi total 1.660 formasi.",
+    },
+    {
+        "id": "kemenkum",
+        "name": "Kementerian Hukum",
+        "shortName": "Kemenkum",
+        "status": "lengkap",
+        "statusLabel": "Pengumuman Lengkap",
+        "docNumber": "SEK.2-KP.02.01-326",
+        "minIpk": 2.75,
+        "minIpkLabel": "2,75 (D-III, D-IV, S-1, S-2); SLTA tanpa IPK",
+        "maxAge": "18-35 tahun (per 27 Nov 2026)",
+        "skbType": "CAT Saja",
+        "skbCategory": "cat_saja",
+        "skbDetails": "100% CAT BKN (bobot 60% dari nilai akhir), tidak bersifat menggugurkan.",
+        "salaryLabel": "Lihat SSCASN",
+        "salaryMin": None,
+        "salaryMax": None,
+        "bond": "Sanksi tidak dapat mendaftar periode berikutnya bila mundur pasca-NIP.",
+        "specialRules": "Formasi disabilitas mensyaratkan disabilitas fisik mandiri dengan surat dokter RS Pemerintah atau RS TNI/Polri dan tautan video.",
+        "officialUrl": "https://casn.kemenkum.go.id",
+        "dataNotes": "15 jabatan terverifikasi total 1.297 formasi.",
+    },
+    {
+        "id": "kemenham",
+        "name": "Kementerian Hak Asasi Manusia",
+        "shortName": "Kemenham",
+        "status": "lengkap",
+        "statusLabel": "Pengumuman Lengkap",
+        "docNumber": "SEK-1143.KP.02.01 TAHUN 2026",
+        "minIpk": 2.75,
+        "minIpkLabel": "2,75 (S-1/D-IV/S-2); SLTA tanpa IPK",
+        "maxAge": "18-35 tahun",
+        "skbType": "CAT + Tambahan",
+        "skbCategory": "tambahan",
+        "skbDetails": "CAT BKN 50% + Tes Praktik Kerja 40% + Wawancara 10%.",
+        "salaryLabel": "Rp5,32 jt - Rp9,36 jt",
+        "salaryMin": 5318250,
+        "salaryMax": 9363950,
+        "bond": "Mengacu ketentuan nasional ASN.",
+        "specialRules": "Melampirkan tangkapan layar akreditasi BAN-PT. Rentang penghasilan tercantum eksplisit di Lampiran II.",
+        "officialUrl": "https://www.kemenham.go.id",
+        "dataNotes": "8 jabatan terverifikasi total 1.000 formasi.",
+    },
+    {
+        "id": "kemenkop",
+        "name": "Kementerian Koperasi",
+        "shortName": "Kemenkop",
+        "status": "lengkap",
+        "statusLabel": "Pengumuman Lengkap",
+        "docNumber": "12/Pum/SM.KOP/2026",
+        "minIpk": 2.75,
+        "minIpkLabel": "2,75 (D-III, D-IV, S-1)",
+        "maxAge": "18-35 tahun (kecuali dokter spesialis)",
+        "skbType": "CAT Saja",
+        "skbCategory": "cat_saja",
+        "skbDetails": "100% CAT BKN (bobot 60% dari nilai akhir).",
+        "salaryLabel": "Lihat SSCASN",
+        "salaryMin": None,
+        "salaryMax": None,
+        "bond": "Tidak mengundurkan diri dan tidak pindah instansi minimal 5 tahun.",
+        "specialRules": "Seluruh 986 formasi (33 jabatan) ditempatkan di unit Kantor Pusat Jakarta. SKL tidak berlaku (wajib ijazah asli).",
+        "officialUrl": "https://kop.go.id",
+        "dataNotes": "33 jabatan pada 240 baris unit kerja terverifikasi total 986 formasi.",
+    },
+    {
+        "id": "bpk",
+        "name": "Badan Pemeriksa Keuangan",
+        "shortName": "BPK",
+        "status": "lengkap",
+        "statusLabel": "Pengumuman Lengkap",
+        "docNumber": "01/B/S.Peng/SETJEN/KPG.02.01/11/2026 (KepmenPANRB 641/2026)",
+        "minIpk": 3.00,
+        "minIpkLabel": "3,00 (skala 4,00)",
+        "maxAge": "18-35 tahun",
+        "skbType": "CAT + Tambahan",
+        "skbCategory": "tambahan",
+        "skbDetails": "CAT BKN 50% + Psikologi Lanjutan 25% (gugur) + Psikiatri 15% (gugur) + Wawancara Pengguna 10%.",
+        "salaryLabel": "Lihat SSCASN (80% saat CPNS)",
+        "salaryMin": None,
+        "salaryMax": None,
+        "bond": "Denda ganti rugi sesuai Surat Pernyataan jika mundur setelah NIP.",
+        "specialRules": "Pelamar memilih 1 dari 4 regional penempatan di SSCASN (Sumatera, Jawa, Kalimantan, atau Sulawesi-Maluku-Papua-Bali-Nusra).",
+        "officialUrl": "https://rekrutmen-asn.bpk.go.id",
+        "dataNotes": "14 jabatan dipecah per regional (45 baris Lampiran 1), total 952 formasi.",
+    },
+    {
+        "id": "polri",
+        "name": "Kepolisian Negara Republik Indonesia",
+        "shortName": "POLRI",
+        "status": "lengkap",
+        "statusLabel": "Pengumuman Lengkap",
+        "docNumber": "Peng/33/XI/KEP./2026",
+        "minIpk": 2.75,
+        "minIpkLabel": "2,75 (Umum D-III s.d. S-3)",
+        "maxAge": "18-35 th (maks 40 th untuk jabatan tertentu)",
+        "skbType": "CAT + Tambahan",
+        "skbCategory": "tambahan",
+        "skbDetails": "CAT BKN 70% + Tes Psikologi Polri 30% + Rikkes (gugur MS/TMS) + PMK (gugur MS/TMS) di Panda sesuai unit penempatan.",
+        "salaryLabel": "Lihat SSCASN",
+        "salaryMin": None,
+        "salaryMax": None,
+        "bond": "Pengembalian 20x biaya seleksi jika mengundurkan diri sebagai CPNS Polri.",
+        "specialRules": "605 baris rincian unit kerja Mabes Polri, Polda, Polres, dan RS Bhayangkara di seluruh Indonesia.",
+        "officialUrl": "https://cpns.polri.go.id",
+        "dataNotes": "Terverifikasi dari Lampiran A (605 baris, total 750 formasi).",
+    },
+    {
+        "id": "bssn",
+        "name": "Badan Siber dan Sandi Negara",
+        "shortName": "BSSN",
+        "status": "lengkap",
+        "statusLabel": "Pengumuman Lengkap",
+        "docNumber": "PENG.102/BSSN/SU/KP.02.01/11/2026",
+        "minIpk": None,
+        "minIpkLabel": "SLTA/SMK: rapor Matematika & B. Inggris >= 80,00 (sem I-VI)",
+        "maxAge": "18-35 tahun",
+        "skbType": "CAT + Tambahan",
+        "skbCategory": "tambahan",
+        "skbDetails": "CAT BKN 50% + Seleksi Potensi 50% + Seleksi Kesehatan (gugur) + Litpers (gugur) di Jakarta/Depok/Bogor.",
+        "salaryLabel": "Lihat SSCASN",
+        "salaryMin": None,
+        "salaryMax": None,
+        "bond": "Tidak mengajukan pindah minimal 5 tahun sejak diangkat PNS.",
+        "specialRules": "Khusus lulusan SMA/MA IPA & SMK bidang TIK/Elektronika; tidak buta warna; bersedia piket 24/7. Lokasi: Jakarta, Depok, Bogor, Yogyakarta, Batam.",
+        "officialUrl": "https://bssn.go.id",
+        "dataNotes": "1 jabatan (Pengadministrasi Perkantoran), total 200 formasi.",
+    },
+    # 1 Info STR only
+    {
+        "id": "kemenkes",
+        "name": "Kementerian Kesehatan",
+        "shortName": "Kemenkes",
+        "status": "info_str",
+        "statusLabel": "Baru Info STR (Formasi Belum Rilis)",
+        "docNumber": "Surat Edaran Info Persyaratan STR CASN 2026",
+        "minIpk": None,
+        "minIpkLabel": "Menunggu Pengumuman Formasi",
+        "maxAge": "Menunggu Pengumuman Formasi",
+        "skbType": "Menunggu Pengumuman",
+        "skbCategory": "belum_rilis",
+        "skbDetails": "Portal casn.kemkes.go.id masih menampilkan status Segera Dibuka; berkas lokal baru memuat daftar ketentuan STR Tenaga Medis & Kesehatan.",
+        "salaryLabel": "Menunggu Pengumuman",
+        "salaryMin": None,
+        "salaryMax": None,
+        "bond": "Menunggu Pengumuman",
+        "specialRules": "Tenaga medis dan kesehatan pelamar CASN 2026 wajib memenuhi syarat STR sesuai jabatan fungsional.",
+        "officialUrl": "https://casn.kemkes.go.id",
+        "dataNotes": "Belum ada angka formasi 2026 yang rilis saat pemutakhiran data.",
+    },
+    # 12 Pending Central Agencies (total = 24 official central agencies per Surat Kepala BKN 7758/2026)
+    {"id": "bps", "name": "Badan Pusat Statistik", "shortName": "BPS", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://casn.bps.go.id", "dataNotes": "Portal casn.bps.go.id belum memuat pengumuman CPNS 2026 per 29 Nov 2026."},
+    {"id": "bgn", "name": "Badan Gizi Nasional", "shortName": "BGN", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://www.bgn.go.id", "dataNotes": "Belum ada pengumuman CPNS 2026 di laman resmi per 29 Nov 2026."},
+    {"id": "kemenag", "name": "Kementerian Agama", "shortName": "Kemenag", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://casn.kemenag.go.id", "dataNotes": "Laman CASN dalam pemeliharaan / belum menayangkan pengumuman 2026."},
+    {"id": "kemendukbangga", "name": "Kemendukbangga / BKKBN", "shortName": "Kemendukbangga", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://www.bkkbn.go.id", "dataNotes": "Menunggu rilis pengumuman resmi CPNS 2026."},
+    {"id": "kemendiktisaintek", "name": "Kemendiktisaintek", "shortName": "Kemendiktisaintek", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://casn.kemdiktisaintek.go.id", "dataNotes": "Laman resmi masih menampilkan keterangan belum ada pengumuman CASN."},
+    {"id": "kemendikdasmen", "name": "Kemendikdasmen", "shortName": "Kemendikdasmen", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://casn.kemendikdasmen.go.id", "dataNotes": "Laman resmi belum menayangkan pengumuman CPNS 2026."},
+    {"id": "kkp", "name": "Kementerian Kelautan dan Perikanan", "shortName": "KKP", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://ropeg.kkp.go.id", "dataNotes": "Menunggu rilis pengumuman resmi CPNS 2026."},
+    {"id": "kementan", "name": "Kementerian Pertanian", "shortName": "Kementan", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://casn.pertanian.go.id", "dataNotes": "Laman CASN menampilkan status Segera hadir."},
+    {"id": "kemenimipas", "name": "Kementerian Imigrasi dan Pemasyarakatan", "shortName": "Kemenimipas", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://kemenimipas.go.id", "dataNotes": "Menunggu rilis pengumuman resmi CPNS 2026."},
+    {"id": "kemenlu", "name": "Kementerian Luar Negeri", "shortName": "Kemenlu", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://e-casn.kemlu.go.id", "dataNotes": "Menunggu rilis pengumuman resmi CPNS 2026."},
+    {"id": "kemenpora", "name": "Kementerian Pemuda dan Olahraga", "shortName": "Kemenpora", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://www.kemenpora.go.id", "dataNotes": "Menunggu rilis pengumuman resmi CPNS 2026 (mengalokasikan juga jalur Olahragawan Berprestasi)."},
+    {"id": "bin", "name": "Badan Intelijen Negara", "shortName": "BIN", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://www.bin.go.id", "dataNotes": "Menunggu rilis pengumuman resmi CPNS 2026."},
+]
+
+
+def build_payload(parsed_dir: str):
+    parsers = [
+        parse_kemenhut,
+        parse_ma,
+        parse_bpkp,
+        parse_kemenkeu,
+        parse_kejagung,
+        parse_kemenkum,
+        parse_kemenham,
+        parse_kemenkop,
+        parse_bpk,
+        parse_polri,
+        parse_bssn,
+    ]
+    all_rows = []
+    for fn in parsers:
+        all_rows.extend(fn(parsed_dir))
+
+    # Sanity check: no empty qualification list
+    empty_q = [r for r in all_rows if not r["quals"]]
+    assert not empty_q, f"Found {len(empty_q)} rows with empty quals! Sample: {empty_q[:3]}"
+
+    # Deduplicate qualification sets
+    qual_index = {}
+    qual_sets = []
+    for r in all_rows:
+        key = tuple(r["quals"])
+        if key not in qual_index:
+            qual_index[key] = len(qual_sets)
+            qual_sets.append(r["quals"])
+        r["qualSetId"] = qual_index[key]
+
+    # Per-agency rollups
+    by_agency = defaultdict(lambda: {"rows": 0, "total": 0, "umum": 0, "cumlaude": 0, "disabilitas": 0, "papua": 0, "belumDipecah": 0, "jenjang": Counter()})
+    for r in all_rows:
+        b = by_agency[r["agencyId"]]
+        b["rows"] += 1
+        b["total"] += r["total"]
+        b["umum"] += r["umum"]
+        b["cumlaude"] += r["cumlaude"]
+        b["disabilitas"] += r["disabilitas"]
+        b["papua"] += r["papua"]
+        b["belumDipecah"] += r["belumDipecah"]
+        for j in r["jenjang"]:
+            b["jenjang"][j] += r["total"]
+
+    agencies_out = []
+    for a in AGENCIES_META:
+        item = dict(a)
+        b = by_agency.get(a["id"])
+        if b:
+            item["rowCount"] = b["rows"]
+            item["totalFormasi"] = b["total"]
+            item["umum"] = b["umum"]
+            item["cumlaude"] = b["cumlaude"]
+            item["disabilitas"] = b["disabilitas"]
+            item["papua"] = b["papua"]
+            item["belumDipecah"] = b["belumDipecah"]
+            item["jenjangList"] = sorted(b["jenjang"].keys())
+        else:
+            item["rowCount"] = 0
+            item["totalFormasi"] = 0
+            item["umum"] = 0
+            item["cumlaude"] = 0
+            item["disabilitas"] = 0
+            item["papua"] = 0
+            item["belumDipecah"] = 0
+            item["jenjangList"] = []
+        agencies_out.append(item)
+
+    assert len(agencies_out) == 24
+
+    # Compact formation records for frontend speed
+    # Keys: a=agencyId, j=jabatan, u=unit, l=lokasiGroup, q=qualSetId, lv=jenjang,
+    # c=[umum, cumlaude, disabilitas, papua, belumDipecah, total], s=[min, max] or null, n=notes
+    compact_rows = []
+    for r in all_rows:
+        rec = {
+            "a": r["agencyId"],
+            "j": r["jabatan"],
+            "u": r["unit"],
+            "l": r["lokasiGroup"],
+            "q": r["qualSetId"],
+            "lv": r["jenjang"],
+            "c": [r["umum"], r["cumlaude"], r["disabilitas"], r["papua"], r["belumDipecah"], r["total"]],
+        }
+        if r["salaryMin"] or r["salaryMax"]:
+            rec["s"] = [r["salaryMin"], r["salaryMax"]]
+        if r["notes"]:
+            rec["n"] = r["notes"]
+        compact_rows.append(rec)
+
+    # Precompute top normalized prodi opportunities (counted by sum of formasi where prodi is eligible; note a row with multiple prodi counts toward each eligible prodi, clearly labeled in UI!)
+    prodi_seats_all = Counter()
+    prodi_seats_ex_kh = Counter()
+    prodi_agencies = defaultdict(set)
+    for r in all_rows:
+        seen_norm = set()
+        for q in r["quals"]:
+            # Clean trailing asterisks and normalize case for grouping
+            qn = re.sub(r"\*+$", "", q).strip()
+            qn_key = re.sub(r"\s+", " ", qn.upper())
+            # Unify common exact variants (e.g. SLTA/SEDERAJAT vs SLTA SEDERAJAT vs SMA/SEDERAJAT)
+            if qn_key in ("SLTA/SEDERAJAT", "SLTA SEDERAJAT", "SMA/SEDERAJAT", "SLTA / SEDERAJAT"):
+                qn_key = "SLTA/SMA SEDERAJAT"
+            if qn_key in seen_norm:
+                continue
+            seen_norm.add(qn_key)
+            prodi_seats_all[qn_key] += r["total"]
+            if r["agencyId"] != "kemenhut":
+                prodi_seats_ex_kh[qn_key] += r["total"]
+            prodi_agencies[qn_key].add(r["agencyId"])
+
+    top_prodi_all = [
+        {"prodi": k, "seats": v, "agencies": len(prodi_agencies[k])}
+        for k, v in prodi_seats_all.most_common(15)
+    ]
+    top_prodi_ex_kh = [
+        {"prodi": k, "seats": v, "agencies": len(prodi_agencies[k])}
+        for k, v in prodi_seats_ex_kh.most_common(15)
+    ]
+
+    grand_total = sum(r["total"] for r in all_rows)
+    payload = {
+        "meta": {
+            "updatedAt": "2026-11-29",
+            "updatedLabel": "29 November 2026",
+            "nationalTargetTotal": 154052,
+            "nationalTotalAgencies": 24,
+            "nationalPolicyRef": "Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026 dan KepmenPANRB No. 674 Tahun 2026",
+            "portalSscasn": "https://sscasn.bkn.go.id",
+            "capturedTotal": grand_total,
+            "capturedRows": len(all_rows),
+            "capturedAgenciesNumeric": sum(1 for a in agencies_out if a["totalFormasi"] > 0),
+            "capturedAgenciesComplete": sum(1 for a in agencies_out if a["status"] == "lengkap"),
+            "totals": {
+                "umum": sum(r["umum"] for r in all_rows),
+                "cumlaude": sum(r["cumlaude"] for r in all_rows),
+                "disabilitas": sum(r["disabilitas"] for r in all_rows),
+                "papua": sum(r["papua"] for r in all_rows),
+                "belumDipecah": sum(r["belumDipecah"] for r in all_rows),
+                "total": grand_total,
+            },
+            "schedule": [
+                {"stage": "Pengumuman Seleksi (bertahap per instansi)", "dates": "25 November - 9 Desember 2026"},
+                {"stage": "Pendaftaran Seleksi di SSCASN", "dates": "27 November - 21 Desember 2026"},
+                {"stage": "Seleksi Administrasi", "dates": "27 November 2026 - 4 Januari 2027"},
+                {"stage": "Pengumuman Hasil Seleksi Administrasi", "dates": "5 - 8 Januari 2027"},
+                {"stage": "Masa Sanggah dan Jawab Sanggah Administrasi", "dates": "9 - 13 Januari 2027"},
+                {"stage": "Pelaksanaan SKD CPNS", "dates": "2 - 21 Februari 2027"},
+                {"stage": "Pengumuman Hasil SKD", "dates": "1 - 7 Maret 2027"},
+                {"stage": "Pelaksanaan SKB CPNS (CAT & Tambahan)", "dates": "30 Maret - 12 April 2027"},
+                {"stage": "Pengumuman Hasil Akhir CPNS", "dates": "15 - 20 April 2027"},
+                {"stage": "Pengisian DRH & Usul Penetapan NIP", "dates": "3 - 22 Mei 2027"},
+            ],
+            "passingGrades": [
+                {"jalur": "Kebutuhan Umum", "twk": "65", "tiu": "80", "tkp": "166", "kumulatif": "Minimal lulus ketiga subtes (min 311)"},
+                {"jalur": "Cum Laude & Diaspora", "twk": "-", "tiu": "85", "tkp": "-", "kumulatif": "Minimal 311"},
+                {"jalur": "Penyandang Disabilitas & Putra/i Papua", "twk": "-", "tiu": "60", "tkp": "-", "kumulatif": "Minimal 286"},
+                {"jalur": "Olahragawan Berprestasi (khusus Kemenpora)", "twk": "-", "tiu": "-", "tkp": "-", "kumulatif": "Mengikuti nilai terendah pelamar jalur ini"},
+            ],
+            "skd2024Note": "Sesuai KepmenPANRB No. 674/2026, pelamar dapat memilih memakai nilai SKD CPNS TA 2024 bila NIK sama, jenjang pendidikan sama, memenuhi nilai ambang batas TA 2026 sesuai jalur yang dilamar, dan lulus administrasi 2026. Pelamar yang memakai nilai SKD 2024 tidak mengikuti ujian SKD 2026.",
+        },
+        "agencies": agencies_out,
+        "topProdiAll": top_prodi_all,
+        "topProdiExKemenhut": top_prodi_ex_kh,
+        "qualSets": qual_sets,
+        "formations": compact_rows,
+    }
+    return payload
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--parsed-dir", default=DEFAULT_PARSED_DIR)
+    ap.add_argument("--out", required=True)
+    args = ap.parse_args()
+
+    payload = build_payload(args.parsed_dir)
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+    raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    with open(args.out, "wb") as f:
+        f.write(raw)
+    gz = gzip.compress(raw)
+
+    print("=== RECONCILIATION SUMMARY ===")
+    for a in payload["agencies"]:
+        if a["totalFormasi"] > 0:
+            print(f"  {a['id']:10s} | {a['status']:12s} | rows={a['rowCount']:4d} | total={a['totalFormasi']:6d} (U={a['umum']} CL={a['cumlaude']} D={a['disabilitas']} P={a['papua']} Unsplit={a['belumDipecah']})")
+    t = payload["meta"]["totals"]
+    print(f"GRAND TOTAL: {payload['meta']['capturedRows']} rows | {t['total']} formasi | qualSets={len(payload['qualSets'])}")
+    print(f"OUTPUT: {args.out} ({len(raw)/1024:.1f} KB raw, {len(gz)/1024:.1f} KB gzip)")
+
+
+if __name__ == "__main__":
+    main()
