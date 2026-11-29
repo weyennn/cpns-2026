@@ -1,0 +1,240 @@
+[
+ {
+  "jumlah": 16,
+  "rows": [
+   {
+    "y": 306.7562,
+    "alokasi": 2,
+    "jabatan": "Auditor Ahli Pertama",
+    "unit": "Inspektorat I – Inspektorat Utama"
+   },
+   {
+    "y": 320.6762,
+    "alokasi": 2,
+    "jabatan": "Auditor Ahli Pertama",
+    "unit": "Inspektorat II – Inspektorat Utama"
+   },
+   {
+    "y": 334.7162,
+    "alokasi": 2,
+    "jabatan": "Auditor Ahli Pertama",
+    "unit": "Inspektorat III – Inspektorat Utama"
+   },
+   {
+    "y": 354.5162,
+    "alokasi": 1,
+    "jabatan": "Analis Kebijakan Ahli Pertama",
+    "unit": "Direktorat Sistem Pemenuhan Gizi – Deputi Bidang Sistem dan Tata Kelola"
+   },
+   {
+    "y": 385.7162,
+    "alokasi": 1,
+    "jabatan": "Analis Kebijakan Ahli Pertama",
+    "unit": "Direktorat Tata Kelola Pemenuhan Gizi – Deputi Bidang Sistem dan Tata Kelola"
+   },
+   {
+    "y": 422.6762,
+    "alokasi": 1,
+    "jabatan": "Analis Kebijakan Ahli Pertama",
+    "unit": "Direktorat Manajemen Risiko Pemenuhan Gizi – Deputi Bidang Sistem dan Tata Kelola"
+   },
+   {
+    "y": 459.7762,
+    "alokasi": 1,
+    "jabatan": "Analis Kebijakan Ahli Pertama",
+    "unit": "Direktorat Pemantauan dan Pengawasan Wilayah I – Deputi Bidang Pemantauan dan Pengawasan"
+   },
+   {
+    "y": 496.7362,
+    "alokasi": 1,
+    "jabatan": "Analis Kebijakan Ahli Pertama",
+    "unit": "Direktorat Penyediaan dan Penyaluran Wilayah I – Deputi Bidang Penyediaan dan Penyaluran"
+   },
+   {
+    "y": 533.6962,
+    "alokasi": 1,
+    "jabatan": "Analis Kebijakan Ahli Pertama",
+    "unit": "Direktorat Promosi dan Edukasi Gizi – Deputi Bidang Promosi dan Kerja Sama"
+   },
+   {
+    "y": 565.0162,
+    "alokasi": 4,
+    "jabatan": "Analis Hukum Ahli Pertama",
+    "unit": "Biro Hukum dan Hubungan Masyarakat – Sekretariat Utama"
+   },
+   {
+    "y": 584.6962,
+    "alokasi": 16,
+    "jabatan": "",
+    "unit": ""
+   }
+  ]
+ },
+ {
+  "jumlah": 33,
+  "rows": [
+   {
+    "y": 668.2462,
+    "alokasi": 2,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Biro Hukum dan Hubungan Masyarakat – Sekretariat Utama"
+   },
+   {
+    "y": 693.8062,
+    "alokasi": 2,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Biro Manajemen Kinerja – Sekretariat Utama"
+   },
+   {
+    "y": 725.0062,
+    "alokasi": 2,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Biro Pengelolaan Barang Milik Negara dan Pengadaan Barang dan Jasa – Sekretariat Utama"
+   },
+   {
+    "y": 756.3222,
+    "alokasi": 2,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Biro Sumber Daya Manusia dan Organisasi – Sekretariat Utama"
+   },
+   {
+    "y": 78.2462,
+    "alokasi": 3,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Biro Umum dan Keuangan – Sekretariat Utama"
+   },
+   {
+    "y": 109.5662,
+    "alokasi": 1,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Sekretariat Deputi Bidang Promosi dan Kerja Sama – Deputi Bidang Promosi dan Kerja Sama"
+   },
+   {
+    "y": 146.5262,
+    "alokasi": 1,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Direktorat Promosi dan Edukasi Gizi – Deputi Bidang Promosi dan Kerja Sama"
+   },
+   {
+    "y": 183.4862,
+    "alokasi": 1,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Direktorat Pemberdayaan dan Partisipasi Masyarakat – Deputi Bidang Promosi dan Kerja Sama"
+   },
+   {
+    "y": 220.5662,
+    "alokasi": 1,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Direktorat Kerja Sama dan Kemitraan – Deputi Bidang Promosi dan Kerja Sama"
+   },
+   {
+    "y": 257.5262,
+    "alokasi": 1,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Sekretariat Deputi Bidang Penyediaan dan Penyaluran – Deputi Bidang Penyediaan dan Penyaluran"
+   },
+   {
+    "y": 294.5162,
+    "alokasi": 1,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Direktorat Penyediaan dan Penyaluran Wilayah I – Deputi Bidang Penyediaan dan Penyaluran"
+   },
+   {
+    "y": 331.4762,
+    "alokasi": 1,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Direktorat Penyediaan dan Penyaluran Wilayah II – Deputi Bidang Penyediaan dan Penyaluran"
+   },
+   {
+    "y": 368.5562,
+    "alokasi": 1,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Direktorat Penyediaan dan Penyaluran Wilayah III – Deputi Bidang Penyediaan dan Penyaluran"
+   },
+   {
+    "y": 405.5162,
+    "alokasi": 1,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Sekretariat Deputi Bidang Sistem dan Tata Kelola – Deputi Bidang Sistem dan Tata Kelola"
+   },
+   {
+    "y": 436.8362,
+    "alokasi": 1,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Direktorat Sistem Pemenuhan Gizi – Deputi Bidang Sistem dan Tata Kelola"
+   },
+   {
+    "y": 468.0562,
+    "alokasi": 1,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Direktorat Tata Kelola Pemenuhan Gizi – Deputi Bidang Sistem dan Tata Kelola"
+   },
+   {
+    "y": 505.0162,
+    "alokasi": 1,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Direktorat Manajemen Risiko Pemenuhan Gizi – Deputi Bidang Sistem dan Tata Kelola"
+   },
+   {
+    "y": 542.0962,
+    "alokasi": 1,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Sekretariat Deputi Bidang Pemantauan dan Pengawasan – Deputi Bidang Pemantauan dan Pengawasan"
+   },
+   {
+    "y": 579.0562,
+    "alokasi": 1,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Direktorat Pemantauan dan Pengawasan Wilayah I – Deputi Bidang Pemantauan dan Pengawasan"
+   },
+   {
+    "y": 616.0162,
+    "alokasi": 1,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Direktorat Pemantauan dan Pengawasan Wilayah II – Deputi Bidang Pemantauan dan Pengawasan"
+   },
+   {
+    "y": 653.0062,
+    "alokasi": 1,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Direktorat Pemantauan dan Pengawasan Wilayah III – Deputi Bidang Pemantauan dan Pengawasan"
+   },
+   {
+    "y": 684.3262,
+    "alokasi": 1,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Sekretariat Inspektorat Utama – Inspektorat Utama"
+   },
+   {
+    "y": 709.7662,
+    "alokasi": 1,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Inspektorat I – Inspektorat Utama"
+   },
+   {
+    "y": 735.3222,
+    "alokasi": 1,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Inspektorat II – Inspektorat Utama"
+   },
+   {
+    "y": 760.7622,
+    "alokasi": 1,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Inspektorat III – Inspektorat Utama"
+   },
+   {
+    "y": 78.2462,
+    "alokasi": 2,
+    "jabatan": "Penelaah Teknis Kebijakan",
+    "unit": "Pusat Data dan Sistem Informasi"
+   },
+   {
+    "y": 98.0462,
+    "alokasi": 33,
+    "jabatan": "",
+    "unit": ""
+   }
+  ]
+ }
+]

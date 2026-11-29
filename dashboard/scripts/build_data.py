@@ -902,6 +902,95 @@ def parse_bssn(parsed_dir):
     }]
 
 
+def parse_bgn(parsed_dir):
+    """BGN: lampiran 509 baris (alokasi per unit) + tabel kebutuhan khusus di badan pengumuman.
+
+    Lampiran hanya memuat alokasi total per unit; pembagian Cum Laude (16) dan Disabilitas (33)
+    dicocokkan dari tabel khusus berdasarkan jabatan dan unit. Kuota Papua (6, di KPPG Kelas I
+    Papua) tidak dirinci per unit dan 3 kuota Disabilitas Biro Umum dan Keuangan tersebar di
+    sub-bagian yang tidak disebut; keduanya tetap tercatat dalam kolom Umum dan ditulis di catatan.
+    """
+    with open(os.path.join(parsed_dir, "BGN/lampiran.json"), encoding="utf-8") as f:
+        lamp = json.load(f)["rows"]
+    with open(os.path.join(parsed_dir, "BGN/khusus.json"), encoding="utf-8") as f:
+        khusus = json.load(f)
+
+    def unit_key(u):
+        return tuple(sorted(re.sub(r"\s+", " ", p).strip().lower() for p in re.split(r"\s[–-]\s", u)))
+
+    def job_key(j):
+        return re.sub(r"[\s-]+", "", j).lower()
+
+    index = defaultdict(list)
+    for i, r in enumerate(lamp):
+        index[(job_key(r["jabatan"]), unit_key(r["unit"]))].append(i)
+
+    cl_alloc, dis_alloc = defaultdict(int), defaultdict(int)
+    dis_unmatched = []
+    for kind, table in (("cl", khusus[0]), ("dis", khusus[1])):
+        rows = [x for x in table["rows"] if x["jabatan"]]
+        assert sum(x["alokasi"] for x in rows) == table["jumlah"]
+        for x in rows:
+            cand = index.get((job_key(x["jabatan"]), unit_key(x["unit"])), [])
+            if not cand:
+                # unit lampiran lebih rinci (mis. "Pusat Data ... - Subbagian ..."): cocokkan berawalan
+                uk = unit_key(x["unit"])
+                cand = [i for i, r in enumerate(lamp)
+                        if job_key(r["jabatan"]) == job_key(x["jabatan"]) and all(any(part in rp for rp in unit_key(r["unit"])) or part in r["unit"].lower() for part in uk)]
+            if len(cand) == 1 and lamp[cand[0]]["alokasi"] >= x["alokasi"]:
+                (cl_alloc if kind == "cl" else dis_alloc)[cand[0]] += x["alokasi"]
+            else:
+                assert kind == "dis", x
+                dis_unmatched.append(x)
+    assert sum(cl_alloc.values()) == 16
+    assert sum(x["alokasi"] for x in dis_unmatched) == 3 and "Biro Umum dan Keuangan" in dis_unmatched[0]["unit"]
+    assert sum(dis_alloc.values()) == 30
+
+    rows = []
+    for i, r in enumerate(lamp):
+        jabatan = clean_ws(r["jabatan"].replace("Perundang- Undangan", "Perundang-Undangan"))
+        unit = clean_ws(r["unit"])
+        quals = normalize_qual_list(r["kual"])
+        total = r["alokasi"]
+        cl, dis = cl_alloc.get(i, 0), dis_alloc.get(i, 0)
+        umum = total - cl - dis
+        assert umum >= 0
+        u = unit.upper()
+        if "KPPG" in u and "JAKARTA" not in u:
+            loc = "Daerah / Regional"
+        else:
+            loc = "Pusat (Jakarta)"
+        notes = []
+        if dis:
+            notes.append(f"Termasuk {dis} formasi khusus penyandang disabilitas (unit eselon II kantor pusat).")
+        if cl:
+            notes.append(f"Termasuk {cl} formasi khusus cum laude.")
+        if "KPPG KELAS I PAPUA" in u:
+            notes.append("KPPG Kelas I Papua: 6 formasi khusus Putra/Putri Papua tersebar di unit-unit ini (tidak dirinci per unit, tercatat dalam Umum).")
+        if "BIRO UMUM DAN KEUANGAN" in u and jabatan.startswith("Penelaah Teknis"):
+            notes.append("3 formasi khusus disabilitas Biro Umum dan Keuangan tersebar di sub-bagian (tidak dirinci, tercatat dalam Umum).")
+        rows.append({
+            "agencyId": "bgn",
+            "jabatan": jabatan,
+            "unit": unit,
+            "lokasiGroup": loc,
+            "quals": quals,
+            "jenjang": infer_jenjang(quals, jabatan),
+            "umum": umum,
+            "cumlaude": cl,
+            "disabilitas": dis,
+            "papua": 0,
+            "belumDipecah": 0,
+            "total": total,
+            "salaryMin": None,
+            "salaryMax": None,
+            "notes": " ".join(notes),
+        })
+    assert len(rows) == 509 and sum(x["total"] for x in rows) == 1618
+    assert sum(x["cumlaude"] for x in rows) == 16 and sum(x["disabilitas"] for x in rows) == 30
+    return rows
+
+
 # ---------------- MASTER METADATA ---------------- #
 
 AGENCIES_META = [
@@ -1161,7 +1250,27 @@ AGENCIES_META = [
     },
     # 12 Pending Central Agencies (total = 24 official central agencies per Surat Kepala BKN 7758/2026)
     {"id": "bps", "name": "Badan Pusat Statistik", "shortName": "BPS", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://casn.bps.go.id", "dataNotes": "Portal casn.bps.go.id belum memuat pengumuman CPNS 2026 per 29 Nov 2026."},
-    {"id": "bgn", "name": "Badan Gizi Nasional", "shortName": "BGN", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://www.bgn.go.id", "dataNotes": "Belum ada pengumuman CPNS 2026 di laman resmi per 29 Nov 2026."},
+    {
+        "id": "bgn",
+        "name": "Badan Gizi Nasional",
+        "shortName": "BGN",
+        "status": "lengkap",
+        "statusLabel": "Pengumuman Lengkap",
+        "docNumber": "001/PANSELNAS.BGN/XI/2026 (KepmenPANRB 651/2026)",
+        "minIpk": 3.0,
+        "minIpkLabel": "3,00 (S-1/D-IV); 2,75 untuk disabilitas dan Putra/Putri Papua",
+        "maxAge": "18-35 tahun",
+        "skbType": "CAT BKN saja",
+        "skbCategory": "cat_saja",
+        "skbDetails": "SKB CAT BKN 80 atau 100 butir soal (90 menit; 120 menit untuk disabilitas netra); tanpa SKB tambahan.",
+        "salaryLabel": "Lihat SSCASN",
+        "salaryMin": None,
+        "salaryMax": None,
+        "bond": "Tidak mengajukan pindah satuan kerja atau instansi dengan alasan pribadi minimal 5 tahun sejak diangkat CPNS.",
+        "specialRules": "Kampus dan prodi minimal akreditasi B/Baik Sekali; SKL atau ijazah sementara tidak berlaku. Disabilitas: surat dokter RS pemerintah + video aktivitas, ditempatkan di unit eselon II kantor pusat. Papua: KPPG Kelas I Papua. Cum laude: Auditor, Analis Kebijakan, Analis Hukum.",
+        "officialUrl": "https://www.bgn.go.id/news/pengumuman/pengumuman-seleksi-cpns-badan-gizi-nasional-tahun-anggaran-2026",
+        "dataNotes": "15 jabatan, 509 unit penempatan, total 1.618 formasi (1.563 Umum, 33 Disabilitas, 6 Putra/Putri Papua, 16 Cum Laude). Rincian per unit: 30 Disabilitas dan 16 Cum Laude tercatat per unit; 6 Papua dan 3 Disabilitas (Biro Umum dan Keuangan) tidak dirinci per unit, jadi masuk kolom Umum.",
+    },
     {"id": "kemenag", "name": "Kementerian Agama", "shortName": "Kemenag", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://casn.kemenag.go.id", "dataNotes": "Laman CASN dalam pemeliharaan / belum menayangkan pengumuman 2026."},
     {"id": "kemendukbangga", "name": "Kemendukbangga / BKKBN", "shortName": "Kemendukbangga", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://www.bkkbn.go.id", "dataNotes": "Menunggu rilis pengumuman resmi CPNS 2026."},
     {"id": "kemendiktisaintek", "name": "Kemendiktisaintek", "shortName": "Kemendiktisaintek", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://casn.kemdiktisaintek.go.id", "dataNotes": "Laman resmi masih menampilkan keterangan belum ada pengumuman CASN."},
@@ -1188,6 +1297,7 @@ def build_payload(parsed_dir: str):
         parse_bpk,
         parse_polri,
         parse_bssn,
+        parse_bgn,
     ]
     all_rows = []
     for fn in parsers:

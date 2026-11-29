@@ -1,6 +1,16 @@
 # CHECKPOINT CPNS 2026
 
-### SNAPSHOT 2026-11-29 (22:53 WIB) - dashboard bergaya sidebar multi-halaman, PDF sumber per instansi, dan push ke GitHub (baca ini dulu)
+### SNAPSHOT 2026-11-29 (23:09 WIB) - BGN rilis dan masuk dashboard (12 instansi, 86.815 formasi) (baca ini dulu)
+
+- **Rilis baru**: Badan Gizi Nasional (BGN), Pengumuman 001/PANSELNAS.BGN/XI/2026 (KepmenPANRB 651/2026), terbit 28 Nov 2026 di `bgn.go.id`; PDF 167 halaman disimpan di `Informasi/BGN PENGUMUMAN.pdf` (+ salinan `dashboard/dokumen/bgn-pengumuman.pdf`). 1.618 formasi = 1.563 Umum, 33 Disabilitas, 6 Papua, 16 Cum Laude; 15 jabatan, 509 unit; IPK 3,00 (disabilitas/Papua 2,75); SKB CAT BKN saja.
+- **Pengecekan portal resmi (29 Nov malam)**: BPS (`casn.bps.go.id`) baru memuat surat jadwal BKN 7758/2026, belum ada pengumuman formasi; Kemenag situs dalam perbaikan; Kemendikdasmen "Segera dibuka"; Kementan "Segera hadir"; tidak terjangkau dari sini: portal Kemenkeu, Kemenpora, KKP, BIN, Kemendiktisaintek. Dokumen baru lain di Downloads: `buku_panduan_pendaftaran_sscasn_v1_1.pdf` (panduan, belum dipakai).
+- **Perubahan dashboard** (`dashboard/`): `scripts/parse_bgn.py` (lampiran per posisi kata + tabel kebutuhan khusus), `parse_bgn()` di `scripts/build_data.py` dengan assert 509 baris / 1.618 / 16 Cum Laude / 30 Disabilitas; `parsed/BGN/lampiran.json` dan `khusus.json`. Dataset kini 12 instansi, 5.667 rincian, 86.815 formasi (56,4% target nasional; Umum 83.531, Disabilitas 330, Cum Laude 157, Papua 882, Belum Dipecah 1.915). Teks angka manual di `index.html`, `app.js`, `README.md` disesuaikan.
+- **Batasan data BGN**: 6 kuota Papua dan 3 kuota Disabilitas Biro Umum dan Keuangan tidak dirinci per unit, tercatat di kolom Umum (BGN: Umum 1.572, Disabilitas 30).
+- **Hasil pencarian S-1 Statistik + Disabilitas + Jakarta**: BGN Penelaah Teknis Kebijakan, 19 unit pusat Jakarta, 21 kursi Disabilitas (IPK min 2,75; SKB CAT saja); Kemenhut Perencana Ahli Pertama (S-1 Statistika) 3 kursi Disabilitas Jakarta; Kemenkum Analis KI 4 Disabilitas (penempatan "Pusat dan Kantor Wilayah", belum pasti Jakarta). BPS dan Kemenkeu (164 Statistika, belum dipecah) belum final.
+- **Titik simpan**: GitHub `weyennn/cpns-2026` branch `main`; commit sebelumnya `b88b34e`, commit BGN menyusul pada snapshot ini. Tidak ada arsip zip.
+- **Sisa pekerjaan**: pantau BPS dan 10 instansi lain sampai 9 Des 2026; deploy dashboard ke Netlify (publish dir `dashboard`); verifikasi ejaan prodi ijazah (Statistik vs Statistika) dan unit pilihan di SSCASN sebelum 21 Des 2026.
+
+### SNAPSHOT 2026-11-29 (22:53 WIB, lama, digantikan snapshot 2026-11-29 23:09 WIB) - dashboard bergaya sidebar multi-halaman, PDF sumber per instansi, dan push ke GitHub (baca ini dulu)
 
 - **Titik simpan**: repo `https://github.com/weyennn/cpns-2026.git` (private), branch `main`, commit `ff638a3` (awal) dan `9f75480` (dashboard baru + PDF). Tidak ada arsip zip baru (sesuai aturan).
 - **Perubahan sejak snapshot sebelumnya** (`/Users/wayeien/Documents/CPNS2026/dashboard/`):

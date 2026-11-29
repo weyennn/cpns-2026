@@ -255,7 +255,7 @@
       m.capturedAgenciesNumeric +
       " dari " +
       m.nationalTotalAgencies +
-      " instansi pusat sudah ada rincian angka (10 lengkap, 1 SK Kemenkeu, 1 Info STR Kemenkes, 12 menunggu).";
+      " instansi pusat sudah ada rincian angka (11 lengkap, 1 SK Kemenkeu, 1 Info STR Kemenkes, 11 menunggu).";
 
     $("stat-umum").textContent = fmt.format(m.totals.umum);
     $("stat-papua").textContent = fmt.format(m.totals.papua);
@@ -498,6 +498,7 @@
   /* Detail Drawer / Modal */
   /* Dokumen PDF sumber per instansi (berkas ada di folder dokumen/) */
   var DOCS = {
+    "bgn": [{"f": "bgn-pengumuman.pdf", "l": "Pengumuman seleksi CPNS BGN (167 hal.)", "mb": 1.9}],
     "kemenhut": [
       {
         "f": "kemenhut-pengumuman.pdf",
@@ -740,7 +741,7 @@
 
     $("chart-agency-sub").textContent = exKh
       ? "Menampilkan 10 instansi selain Kemenhut (total 15.197 kursi). Klik batang untuk menyaring tabel."
-      : "Menampilkan 11 instansi yang sudah memiliki data angka (total 85.197 kursi). Klik batang untuk menyaring tabel.";
+      : "Menampilkan 12 instansi yang sudah memiliki data angka (total 86.815 kursi). Klik batang untuk menyaring tabel.";
 
     $("chart-agencies").innerHTML = agList.map(function (a, idx) {
       var pct = Math.max(1.5, (a.totalFormasi / maxAg) * 100);

@@ -112,7 +112,7 @@
         <div class="section-header">
           <div>
             <h2 id="sec-finder-title">Cari Formasi</h2>
-            <p class="section-desc">Saring 5.158 rincian penempatan berdasarkan jurusan, jenjang, instansi, jalur kebutuhan, wilayah, IPK, dan tipe SKB.</p>
+            <p class="section-desc">Saring 5.667 rincian penempatan berdasarkan jurusan, jenjang, instansi, jalur kebutuhan, wilayah, IPK, dan tipe SKB.</p>
           </div>
         </div>
 
@@ -141,7 +141,7 @@
           <div class="field">
             <label for="f-agency">Instansi</label>
             <select id="f-agency" name="agency">
-              <option value="all">Semua Instansi (11 terdata)</option>
+              <option value="all">Semua Instansi (12 terdata)</option>
             </select>
           </div>
 
@@ -184,7 +184,7 @@
             <label for="f-skb">Skema SKB Instansi</label>
             <select id="f-skb" name="skb">
               <option value="all">Semua Skema SKB</option>
-              <option value="cat_saja">SKB CAT Saja (Kemenkum, Kemenkop)</option>
+              <option value="cat_saja">SKB CAT Saja (Kemenkum, Kemenkop, BGN)</option>
               <option value="campuran">CAT / Tambahan Jabatan Tertentu (Kemenhut)</option>
               <option value="tambahan">Ada SKB Tambahan</option>
               <option value="belum_rilis">Menunggu Pengumuman (Kemenkeu)</option>
@@ -234,7 +234,7 @@
         <!-- Explicit UI States (R-27) -->
         <div id="state-loading" class="state-box" role="status" aria-live="polite">
           <h3>Memuat data formasi CPNS 2026</h3>
-          <p>Sedang membaca 5.158 baris rincian formasi dari 11 instansi pusat yang sudah rilis.</p>
+          <p>Sedang membaca 5.667 baris rincian formasi dari 12 instansi pusat yang sudah rilis.</p>
         </div>
 
         <div id="state-error" class="state-box state-error" role="alert" hidden>
@@ -289,8 +289,8 @@
         <div class="chart-toolbar">
           <span class="toolbar-note">Skala Kemenhut (70.000 kursi) mendominasi 82% data saat ini. Gunakan tombol di samping untuk membandingkan 10 instansi lain secara proporsional.</span>
           <div class="segmented" role="group" aria-label="Pengaturan cakupan Kemenhut pada grafik">
-            <button type="button" class="seg-btn is-active" id="scope-all" aria-pressed="true">Semua (11 Instansi)</button>
-            <button type="button" class="seg-btn" id="scope-ex-kh" aria-pressed="false">Tanpa Kemenhut (10 Instansi)</button>
+            <button type="button" class="seg-btn is-active" id="scope-all" aria-pressed="true">Semua (12 Instansi)</button>
+            <button type="button" class="seg-btn" id="scope-ex-kh" aria-pressed="false">Tanpa Kemenhut (11 Instansi)</button>
           </div>
         </div>
 
@@ -341,8 +341,8 @@
 
         <div class="compare-controls">
           <div class="segmented" role="group" aria-label="Saring perbandingan instansi berdasarkan tipe SKB">
-            <button type="button" class="seg-btn is-active" data-compare-skb="all" aria-pressed="true">Semua (11 Instansi)</button>
-            <button type="button" class="seg-btn" data-compare-skb="cat_saja" aria-pressed="false">SKB CAT Saja (2)</button>
+            <button type="button" class="seg-btn is-active" data-compare-skb="all" aria-pressed="true">Semua (12 Instansi)</button>
+            <button type="button" class="seg-btn" data-compare-skb="cat_saja" aria-pressed="false">SKB CAT Saja (3)</button>
             <button type="button" class="seg-btn" data-compare-skb="tambahan" aria-pressed="false">Ada SKB Tambahan (8)</button>
           </div>
         </div>
@@ -384,9 +384,9 @@
               <h3>Pantauan 24 Instansi Pusat</h3>
               <div class="segmented segmented-sm" role="group" aria-label="Saring status rilis instansi">
                 <button type="button" class="seg-btn is-active" data-tracker-filter="all" aria-pressed="true">Semua (24)</button>
-                <button type="button" class="seg-btn" data-tracker-filter="lengkap" aria-pressed="false">Lengkap (10)</button>
+                <button type="button" class="seg-btn" data-tracker-filter="lengkap" aria-pressed="false">Lengkap (11)</button>
                 <button type="button" class="seg-btn" data-tracker-filter="parsial" aria-pressed="false">Parsial / Info (2)</button>
-                <button type="button" class="seg-btn" data-tracker-filter="menunggu" aria-pressed="false">Menunggu (12)</button>
+                <button type="button" class="seg-btn" data-tracker-filter="menunggu" aria-pressed="false">Menunggu (11)</button>
               </div>
             </div>
 
