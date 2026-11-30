@@ -2,11 +2,20 @@
 
 Dashboard statis (HTML, CSS, JavaScript murni tanpa build step) untuk mencari, menyaring, dan membandingkan formasi CPNS 2026 di instansi pusat.
 
+## Fitur
+
+- Cari dan saring formasi per kata kunci, instansi, jenjang, jalur kebutuhan, wilayah, **provinsi**, IPK, dan skema SKB; ekspor CSV.
+- **Favorit**: tombol bintang di tiap baris, lalu tombol "Favorit (n)" untuk melihat daftarnya. Disimpan di browser (`localStorage`), tanpa akun, dan tidak dikirim ke mana pun.
+- **Profil saya**: "Simpan filter ini sebagai profil" lalu "Terapkan profil". Bawaannya Statistik, Disabilitas, Pusat (Jakarta).
+- **Perlu dicek**: penanda pada baris yang lokasinya diperkirakan dari nama unit atau kualifikasinya diambil dari baris lain (saat ini KKP dan BPS); alasannya tampil di rincian.
+- **Tenggat penting**: hitung mundur dari jadwal BKN (`meta.deadlines` di dataset).
+- Rincian per baris menautkan PDF sumber resmi dari folder `dokumen/`.
+
 ## Struktur Berkas
 
 - `index.html` - halaman utama dashboard
 - `styles.css` - tata letak responsif, mode terang dan mode gelap
-- `app.js` - logika pencarian, filter, grafik interaktif, rincian prodi, dan ekspor CSV
+- `app.js` - logika pencarian, filter, favorit dan profil, grafik interaktif, rincian prodi, dan ekspor CSV
 - `data/cpns2026.json` - dataset terverifikasi hasil ekstraksi pengumuman resmi (6.934 rincian, 96.232 formasi dari 14 instansi yang sudah terbit angka per 30 Nov 2026 + pantauan 24 instansi pusat)
 - `netlify.toml` - konfigurasi publish statis dan header keamanan/cache untuk Netlify
 - `scripts/build_data.py` - skrip Python untuk membangun ulang `data/cpns2026.json` saat dokumen pengumuman instansi baru ditambahkan ke `../parsed/`

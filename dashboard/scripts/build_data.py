@@ -1490,15 +1490,18 @@ def parse_kkp(parsed_dir):
                     continue
                 cnt = parse_int(cnt_txt)
                 qual_raw = _cell(cells, qi)
+                qual_carried = False
                 if qual_raw:
                     last_qual = qual_raw
                     qual_by_jab[cur_jab_global] = qual_raw
                 elif last_qual:
                     qual_raw = last_qual
                     carried_qual += 1
+                    qual_carried = True
                 elif cur_jab_global in qual_by_jab:
                     qual_raw = qual_by_jab[cur_jab_global]
                     carried_qual += 1
+                    qual_carried = True
                 if not cur_jab_global:
                     raise SystemExit(f"KKP: jabatan belum ditemukan di {pf}")
                 if not jab and cur_jab_global:
@@ -1511,6 +1514,7 @@ def parse_kkp(parsed_dir):
                     "section": "umum" if lamp == "I" else section,
                     "jabatan": cur_jab_global,
                     "qualRaw": qual_raw,
+                    "qualCarried": qual_carried,
                     "count": cnt,
                     "unit": _cell(cells, ui),
                     "disabilitasDapat": dis_txt,
@@ -1549,6 +1553,8 @@ def parse_kkp(parsed_dir):
             "salaryMin": r["salaryMin"],
             "salaryMax": r["salaryMax"],
             "notes": " ".join(notes),
+            # Penanda "perlu dicek" yang tampil di dashboard
+            "flags": ["lokasi"] + (["kualifikasi"] if r["qualCarried"] else []),
         })
 
     tot = {"umum": 0, "dis": 0, "papua": 0}
@@ -1606,6 +1612,7 @@ def parse_bps(parsed_dir):
             "salaryMin": 6791100,
             "salaryMax": 9414528,
             "notes": "",
+            "flags": ["lokasi"],
         })
     return rows
 
@@ -1704,6 +1711,8 @@ def build_payload(parsed_dir: str):
             rec["s"] = [r["salaryMin"], r["salaryMax"]]
         if r["notes"]:
             rec["n"] = r["notes"]
+        if r.get("flags"):
+            rec["f"] = r["flags"]
         compact_rows.append(rec)
 
     # Precompute top normalized prodi opportunities (counted by sum of formasi where prodi is eligible; note a row with multiple prodi counts toward each eligible prodi, clearly labeled in UI!)
@@ -1757,6 +1766,15 @@ def build_payload(parsed_dir: str):
                 "belumDipecah": sum(r["belumDipecah"] for r in all_rows),
                 "total": grand_total,
             },
+            # Tenggat dengan tanggal ISO (untuk hitung mundur). Sumber: jadwal Surat Kepala BKN
+            # No. 7758/B-KS.04.01/SD/K/2026; sama dengan "schedule" di bawah.
+            "deadlines": [
+                {"label": "Akhir pengumuman seleksi tiap instansi", "date": "2026-12-09"},
+                {"label": "Akhir pendaftaran di SSCASN", "date": "2026-12-21"},
+                {"label": "Akhir seleksi administrasi", "date": "2027-01-04"},
+                {"label": "Pengumuman hasil seleksi administrasi (hari terakhir)", "date": "2027-01-08"},
+                {"label": "SKD CPNS dimulai", "date": "2027-02-02"},
+            ],
             "schedule": [
                 {"stage": "Pengumuman Seleksi (bertahap per instansi)", "dates": "25 November - 9 Desember 2026"},
                 {"stage": "Pendaftaran Seleksi di SSCASN", "dates": "27 November - 21 Desember 2026"},

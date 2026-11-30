@@ -13,6 +13,8 @@
     chartDim: "jenjang",
     compareSkb: "all",
     trackerFilter: "all",
+    favs: {},
+    onlyFavs: false,
     lastFocused: null,
     filters: {
       q: "",
@@ -161,7 +163,26 @@
     });
   }
 
+  function renderDeadlines(list) {
+    var box = $("deadline-list");
+    if (!box || !list || !list.length) return;
+    var months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    box.innerHTML = list.map(function (d) {
+      var p = d.date.split("-");
+      var dt = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+      var days = Math.round((dt - today) / 86400000);
+      var left = days > 0 ? fmt.format(days) + " hari lagi" : (days === 0 ? "Hari ini" : "Sudah lewat");
+      var cls = days < 0 ? "is-past" : (days <= 7 ? "is-soon" : "");
+      return '<li class="' + cls + '"><span class="dl-label">' + esc(d.label) + '</span>' +
+        '<span class="dl-date num">' + dt.getDate() + " " + months[dt.getMonth()] + " " + dt.getFullYear() + '</span>' +
+        '<span class="dl-left num">' + left + '</span></li>';
+    }).join("");
+  }
+
   function renderOverview() {
+    renderDeadlines(state.data.meta.deadlines);
     var gen = $("doc-general");
     if (gen) gen.innerHTML = "<h4>Dokumen acuan</h4>" + docList("_umum");
     var d = state.data, m = d.meta, ags = d.agencies;
@@ -205,6 +226,10 @@
       .then(function (data) {
         state.data = data;
         populateProvinces(data.formations);
+        state.favs = storeGet(STORE.favs, {});
+        pruneFavs(data.formations);
+        updateFavsButton();
+        updateProfileNote();
         state.agencyMap = {};
         data.agencies.forEach(function (a) {
           state.agencyMap[a.id] = a;
@@ -280,6 +305,153 @@
       });
   }
 
+  /* Favorit dan profil: disimpan di browser (localStorage), tanpa akun */
+  var STORE = { favs: "cpns2026.favs", profile: "cpns2026.profile" };
+  var DEFAULT_PROFILE = { q: "statistik", jalur: "disabilitas", lokasi: "Pusat (Jakarta)" };
+  var FLAG_TEXT = {
+    lokasi: "Lokasi dikelompokkan otomatis dari nama unit; cek di SSCASN.",
+    kualifikasi: "Daftar prodi diambil dari baris lain untuk jabatan yang sama karena selnya kosong di tabel; cek di SSCASN."
+  };
+
+  function storeGet(key, fallback) {
+    try {
+      var v = window.localStorage.getItem(key);
+      return v ? JSON.parse(v) : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function storeSet(key, val) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(val));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function defaultFilters() {
+    return { q: "", agency: "all", jenjang: "all", jalur: "all", lokasi: "all", prov: "all", skb: "all", ipk: "all", sort: "total_desc" };
+  }
+
+  function favKey(r) {
+    return r.a + "|" + r.j + "|" + r.u + "|" + r.c.join(",");
+  }
+
+  function pruneFavs(rows) {
+    // Buang favorit yang barisnya sudah tidak ada setelah data diperbarui
+    var live = {};
+    rows.forEach(function (r) { live[favKey(r)] = true; });
+    var changed = false;
+    Object.keys(state.favs).forEach(function (k) {
+      if (!live[k]) {
+        delete state.favs[k];
+        changed = true;
+      }
+    });
+    if (changed) storeSet(STORE.favs, state.favs);
+  }
+
+  function starBtn(idx, r) {
+    var on = !!state.favs[favKey(r)];
+    return '<button type="button" class="btn-star' + (on ? " is-on" : "") + '" data-fav-idx="' + idx + '" aria-pressed="' + on + '" aria-label="' +
+      (on ? "Hapus dari favorit" : "Simpan ke favorit") + '" title="' + (on ? "Hapus dari favorit" : "Simpan ke favorit") + '">' + (on ? "\u2605" : "\u2606") + "</button>";
+  }
+
+  function checkBadge(r) {
+    if (!r.f || !r.f.length) return "";
+    var tip = r.f.map(function (k) { return FLAG_TEXT[k] || k; }).join(" ");
+    return '<span class="tag tag-check" title="' + esc(tip) + '">Perlu dicek</span>';
+  }
+
+  function updateFavsButton() {
+    var btn = $("btn-favs-toggle");
+    if (!btn) return;
+    var n = Object.keys(state.favs).length;
+    btn.textContent = "Favorit (" + n + ")";
+    btn.classList.toggle("is-active", state.onlyFavs);
+    btn.setAttribute("aria-pressed", String(state.onlyFavs));
+  }
+
+  function refreshStarButtons() {
+    var rows = state.data.formations;
+    document.querySelectorAll("[data-fav-idx]").forEach(function (el) {
+      var r = rows[parseInt(el.getAttribute("data-fav-idx"), 10)];
+      var on = !!state.favs[favKey(r)];
+      el.classList.toggle("is-on", on);
+      el.setAttribute("aria-pressed", String(on));
+      el.setAttribute("aria-label", on ? "Hapus dari favorit" : "Simpan ke favorit");
+      el.title = on ? "Hapus dari favorit" : "Simpan ke favorit";
+      el.textContent = on ? "\u2605" : "\u2606";
+    });
+  }
+
+  function toggleFav(idx) {
+    var r = state.data.formations[idx];
+    var k = favKey(r);
+    if (state.favs[k]) delete state.favs[k];
+    else state.favs[k] = 1;
+    storeSet(STORE.favs, state.favs);
+    updateFavsButton();
+    if (state.onlyFavs) applyFilters();
+    else refreshStarButtons();
+  }
+
+  function profileText(p) {
+    var parts = [];
+    if (p.q) parts.push('"' + p.q + '"');
+    if (p.agency && p.agency !== "all" && state.agencyMap[p.agency]) parts.push(state.agencyMap[p.agency].shortName);
+    if (p.jenjang && p.jenjang !== "all") parts.push(p.jenjang);
+    if (p.jalur && p.jalur !== "all") {
+      parts.push({ umum: "Umum", cumlaude: "Cum Laude", disabilitas: "Disabilitas", papua: "Putra/i Papua", belumDipecah: "Belum Dipecah" }[p.jalur] || p.jalur);
+    }
+    if (p.lokasi && p.lokasi !== "all") parts.push(p.lokasi);
+    if (p.prov && p.prov !== "all") parts.push(p.prov);
+    return parts.length ? parts.join(" \u00b7 ") : "tanpa filter";
+  }
+
+  function updateProfileNote(msg) {
+    var el = $("profile-note");
+    if (!el) return;
+    var saved = storeGet(STORE.profile, null);
+    el.textContent = msg || (saved ? "Profil tersimpan: " + profileText(saved) : "Profil bawaan: " + profileText(DEFAULT_PROFILE));
+  }
+
+  function applyProfile() {
+    var p = storeGet(STORE.profile, DEFAULT_PROFILE);
+    var f = defaultFilters();
+    Object.keys(p).forEach(function (k) {
+      if (k in f && k !== "sort") f[k] = p[k];
+    });
+    f.sort = state.filters.sort;
+    state.filters = f;
+    state.onlyFavs = false;
+    setFilterControls();
+    applyFilters();
+  }
+
+  function saveProfile() {
+    var f = state.filters;
+    var p = { q: f.q.trim(), agency: f.agency, jenjang: f.jenjang, jalur: f.jalur, lokasi: f.lokasi, prov: f.prov, skb: f.skb, ipk: f.ipk };
+    var ok = storeSet(STORE.profile, p);
+    updateProfileNote(ok ? "Profil disimpan: " + profileText(p) : "Gagal menyimpan: browser memblokir penyimpanan lokal.");
+  }
+
+  function setFilterControls() {
+    var f = state.filters;
+    $("f-query").value = f.q;
+    $("f-agency").value = f.agency;
+    $("f-jenjang").value = f.jenjang;
+    $("f-jalur").value = f.jalur;
+    $("f-lokasi").value = f.lokasi;
+    $("f-prov").value = f.prov;
+    $("f-skb").value = f.skb;
+    $("f-ipk").value = f.ipk;
+    $("f-sort").value = f.sort;
+    updateFavsButton();
+  }
+
   /* Filtering & Sorting */
   function applyFilters() {
     if (!state.data) return;
@@ -296,6 +468,7 @@
       if (f.jenjang !== "all" && r.lv.indexOf(f.jenjang) === -1) continue;
       if (f.lokasi !== "all" && r.l !== f.lokasi) continue;
       if (f.prov !== "all" && r.p !== f.prov) continue;
+      if (state.onlyFavs && !state.favs[favKey(r)]) continue;
 
       if (f.jalur === "umum" && r.c[0] <= 0) continue;
       if (f.jalur === "cumlaude" && r.c[1] <= 0) continue;
@@ -379,6 +552,7 @@
     }
     if (f.lokasi !== "all") tags.push({ key: "lokasi", label: "Wilayah: " + f.lokasi });
     if (f.prov !== "all") tags.push({ key: "prov", label: "Provinsi: " + f.prov });
+    if (state.onlyFavs) tags.push({ key: "favs", label: "Hanya favorit" });
     if (f.skb !== "all") {
       var sl = { cat_saja: "SKB CAT Saja", campuran: "SKB Campuran", tambahan: "Ada SKB Tambahan", belum_rilis: "SKB Menunggu" }[f.skb];
       tags.push({ key: "skb", label: sl });
@@ -457,6 +631,7 @@
       var lvTags = r.lv.map(function (lv) { return '<span class="tag">' + esc(lv) + '</span>'; }).join("");
       var skbBadge = ag.skbCategory === "cat_saja" ? '<span class="tag tag-teal">SKB CAT Saja</span>' : "";
       var unsplitBadge = r.c[4] > 0 ? '<span class="tag tag-accent">SK Belum Dipecah</span>' : "";
+      var checkB = checkBadge(r);
 
       var focusSeat = r.c[5];
       if (state.filters.jalur === "umum") focusSeat = r.c[0];
@@ -469,11 +644,11 @@
 
       tbHtml.push(
         '<tr>' +
-          '<td><span class="cell-agency">' + esc(ag.shortName) + '</span><span class="cell-sub">' + esc(r.l) + '</span>' + (skbBadge ? '<div class="tag-row" style="margin-top:6px">' + skbBadge + '</div>' : '') + (unsplitBadge ? '<div class="tag-row" style="margin-top:6px">' + unsplitBadge + '</div>' : '') + '</td>' +
+          '<td><span class="cell-agency">' + esc(ag.shortName) + '</span><span class="cell-sub">' + esc(r.l) + '</span>' + (skbBadge ? '<div class="tag-row" style="margin-top:6px">' + skbBadge + '</div>' : '') + (unsplitBadge ? '<div class="tag-row" style="margin-top:6px">' + unsplitBadge + '</div>' : '') + (checkB ? '<div class="tag-row" style="margin-top:6px">' + checkB + '</div>' : '') + '</td>' +
           '<td><span class="cell-job">' + esc(r.j) + '</span><span class="cell-unit">' + esc(r.u) + '</span></td>' +
           '<td><div class="tag-row">' + lvTags + '</div><div class="qual-preview">' + esc(qPreview) + '</div></td>' +
           '<td class="col-num"><span class="quota-main num">' + fmt.format(focusSeat) + '</span><span class="quota-breakdown num">' + esc(formatQuotaBreakdown(r.c)) + '</span>' + seatSuffix + '</td>' +
-          '<td class="col-act"><button type="button" class="btn btn-outline btn-compact" data-detail-idx="' + idx + '">Rincian</button></td>' +
+          '<td class="col-act"><div class="act-row">' + starBtn(idx, r) + '<button type="button" class="btn btn-outline btn-compact" data-detail-idx="' + idx + '">Rincian</button></div></td>' +
         '</tr>'
       );
 
@@ -484,9 +659,9 @@
             '<div class="col-num"><span class="quota-main num">' + fmt.format(focusSeat) + '</span><span class="quota-breakdown num">' + esc(formatQuotaBreakdown(r.c)) + '</span></div>' +
           '</div>' +
           '<div><span class="cell-job">' + esc(r.j) + '</span><span class="cell-unit">' + esc(r.u) + '</span></div>' +
-          '<div class="tag-row">' + lvTags + skbBadge + unsplitBadge + '</div>' +
+          '<div class="tag-row">' + lvTags + skbBadge + unsplitBadge + checkB + '</div>' +
           '<div class="qual-preview">' + esc(qPreview) + '</div>' +
-          '<div class="m-card-actions"><button type="button" class="btn btn-outline" data-detail-idx="' + idx + '">Lihat Rincian &amp; Daftar Prodi (' + quals.length + ')</button></div>' +
+          '<div class="m-card-actions">' + starBtn(idx, r) + '<button type="button" class="btn btn-outline" data-detail-idx="' + idx + '">Lihat Rincian &amp; Daftar Prodi (' + quals.length + ')</button></div>' +
         '</article>'
       );
     }
@@ -503,6 +678,12 @@
   /* Dokumen PDF sumber per instansi (berkas ada di folder dokumen/) */
   var DOCS = {
     "bgn": [{"f": "bgn-pengumuman.pdf", "l": "Pengumuman seleksi CPNS BGN (167 hal.)", "mb": 1.9}],
+    "bps": [
+      {"f": "bps-pengumuman.pdf", "l": "Pengumuman seleksi CPNS BPS (B-2/02000/KP.100/2026)", "mb": 0.8},
+      {"f": "bps-lampiran-1-rincian.pdf", "l": "Lampiran 1: rincian alokasi kebutuhan (184 hal.)", "mb": 1.6}
+    ],
+    "kkp": [{"f": "kkp-pengumuman.pdf", "l": "Pengumuman CPNS KKP beserta lampiran (88 hal.)", "mb": 2.0}],
+    "kementan": [{"f": "kementan-pengumuman.pdf", "l": "Pengumuman seleksi CPNS Kementan (rincian ada di portal CASN)", "mb": 1.4}],
     "kemenhut": [
       {
         "f": "kemenhut-pengumuman.pdf",
@@ -617,6 +798,11 @@
         "f": "mekanisme-cpns-passing-grade.pdf",
         "l": "Keputusan MenPANRB: mekanisme dan passing grade",
         "mb": 0.3
+      },
+      {
+        "f": "bkn-jadwal-seleksi.pdf",
+        "l": "Surat Kepala BKN: jadwal seleksi CPNS 2026 dan daftar 24 instansi",
+        "mb": 0.4
       }
     ]
   };
@@ -652,8 +838,14 @@
       ? '<div class="modal-section"><h3>Catatan Baris Formasi</h3><p>' + esc(r.n) + '</p></div>'
       : "";
 
+    var flagHtml = (r.f && r.f.length)
+      ? '<div class="modal-section"><h3>Perlu dicek di SSCASN</h3><ul class="check-list">' +
+          r.f.map(function (k) { return '<li>' + esc(FLAG_TEXT[k] || k) + '</li>'; }).join("") + '</ul></div>'
+      : "";
+
     var bodyHtml =
       quotaGrid +
+      flagHtml +
       '<div class="modal-section"><h3>Unit Penempatan</h3><p>' + esc(r.u) + '</p></div>' +
       '<div class="modal-section"><h3>Kualifikasi Pendidikan (' + quals.length + ' prodi terdaftar)</h3>' +
         '<ul class="qual-list">' + quals.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join("") + '</ul>' +
@@ -702,7 +894,7 @@
     }
 
     var lines = [
-      ["Instansi", "Jabatan", "Unit Penempatan", "Wilayah", "Provinsi", "Jenjang", "Umum", "Cum Laude", "Disabilitas", "Putra/i Papua", "Belum Dipecah", "Total", "Kualifikasi Pendidikan", "Skema SKB", "IPK Minimal"].map(csvCell).join(",")
+      ["Instansi", "Jabatan", "Unit Penempatan", "Wilayah", "Provinsi", "Jenjang", "Umum", "Cum Laude", "Disabilitas", "Putra/i Papua", "Belum Dipecah", "Total", "Kualifikasi Pendidikan", "Skema SKB", "IPK Minimal", "Perlu dicek"].map(csvCell).join(",")
     ];
 
     for (var i = 0; i < state.filtered.length; i++) {
@@ -718,7 +910,8 @@
         r.c[0], r.c[1], r.c[2], r.c[3], r.c[4], r.c[5],
         qs[r.q].join("; "),
         ag.skbType || "",
-        ag.minIpkLabel || ""
+        ag.minIpkLabel || "",
+        (r.f || []).map(function (k) { return k === "lokasi" ? "lokasi perkiraan" : "kualifikasi dari baris lain"; }).join("; ")
       ].map(csvCell).join(","));
     }
 
@@ -960,16 +1153,9 @@
   }
 
   function resetAllFilters() {
-    state.filters = { q: "", agency: "all", jenjang: "all", jalur: "all", lokasi: "all", prov: "all", skb: "all", ipk: "all", sort: "total_desc" };
-    $("f-query").value = "";
-    $("f-agency").value = "all";
-    $("f-jenjang").value = "all";
-    $("f-jalur").value = "all";
-    $("f-lokasi").value = "all";
-    $("f-prov").value = "all";
-    $("f-skb").value = "all";
-    $("f-ipk").value = "all";
-    $("f-sort").value = "total_desc";
+    state.filters = defaultFilters();
+    state.onlyFavs = false;
+    setFilterControls();
     applyFilters();
   }
 
@@ -1015,6 +1201,13 @@
     });
 
     $("btn-reset").addEventListener("click", resetAllFilters);
+    $("btn-profile-apply").addEventListener("click", applyProfile);
+    $("btn-profile-save").addEventListener("click", saveProfile);
+    $("btn-favs-toggle").addEventListener("click", function () {
+      state.onlyFavs = !state.onlyFavs;
+      updateFavsButton();
+      applyFilters();
+    });
     $("btn-empty-reset").addEventListener("click", resetAllFilters);
     $("btn-retry").addEventListener("click", loadData);
     $("btn-export-csv").addEventListener("click", exportCsv);
@@ -1054,6 +1247,9 @@
       if (key === "q") {
         state.filters.q = "";
         $("f-query").value = "";
+      } else if (key === "favs") {
+        state.onlyFavs = false;
+        updateFavsButton();
       } else {
         state.filters[key] = "all";
         var idMap = { agency: "f-agency", jenjang: "f-jenjang", jalur: "f-jalur", lokasi: "f-lokasi", prov: "f-prov", skb: "f-skb", ipk: "f-ipk" };
@@ -1064,6 +1260,11 @@
 
     // Detail drawer triggers (delegated for desktop table & mobile cards)
     $("results-container").addEventListener("click", function (e) {
+      var star = e.target.closest("[data-fav-idx]");
+      if (star) {
+        toggleFav(parseInt(star.getAttribute("data-fav-idx"), 10));
+        return;
+      }
       var btn = e.target.closest("[data-detail-idx]");
       if (!btn) return;
       openDetail(parseInt(btn.getAttribute("data-detail-idx"), 10), btn);

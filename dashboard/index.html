@@ -103,6 +103,12 @@
             </dl>
           </aside>
         </div>
+
+        <section class="deadlines" aria-labelledby="dl-title">
+          <h2 id="dl-title">Tenggat Penting</h2>
+          <ul class="deadline-list" id="deadline-list"></ul>
+          <p class="deadline-note">Dari jadwal Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026. Jadwal tiap instansi bisa bergeser; cek pengumuman instansi.</p>
+        </section>
       </div>
     </section>
 
@@ -130,6 +136,14 @@
             <button type="button" class="chip-btn" data-query="Psikologi">Psikologi</button>
             <button type="button" class="chip-btn" data-query="Kehutanan">Kehutanan</button>
           </div>
+        </div>
+
+        <div class="profile-bar" aria-label="Profil saya dan daftar favorit">
+          <span class="quick-label">Profil saya:</span>
+          <button type="button" class="chip-btn" id="btn-profile-apply">Terapkan profil</button>
+          <button type="button" class="chip-btn" id="btn-profile-save">Simpan filter ini sebagai profil</button>
+          <button type="button" class="chip-btn" id="btn-favs-toggle" aria-pressed="false">Favorit (0)</button>
+          <span class="profile-note" id="profile-note" aria-live="polite"></span>
         </div>
 
         <form id="filter-form" class="filter-workbench" role="search" aria-label="Filter formasi CPNS 2026">
