@@ -1253,8 +1253,8 @@ AGENCIES_META = [
         "id": "bps",
         "name": "Badan Pusat Statistik",
         "shortName": "BPS",
-        "status": "sebagian",
-        "statusLabel": "Total per jabatan (rincian unit belum ada)",
+        "status": "lengkap",
+        "statusLabel": "Pengumuman Lengkap",
         "docNumber": "B-2/02000/KP.100/2026 (29 Nov 2026)",
         "minIpk": 2.75,
         "minIpkLabel": "2,75 (skala 4,00) untuk lulusan dalam negeri dan luar negeri",
@@ -1268,7 +1268,7 @@ AGENCIES_META = [
         "bond": "Tidak disebut dalam pengumuman.",
         "specialRules": "Disabilitas: surat dokter RS pemerintah/Puskesmas dan video aktivitas. Papua: akta kelahiran plus surat kepala desa/suku.",
         "officialUrl": "https://casn.bps.go.id",
-        "dataNotes": "Total 7.285 formasi (Statistisi Ahli Pertama 7.002; Pranata Komputer Ahli Pertama 283) dari pengumuman BPS 29 Nov 2026. Rincian per unit dan program studi ada di Lampiran 1 yang belum dirilis, jadi baris ini belum bisa disaring per prodi atau lokasi.",
+        "dataNotes": "Total 7.285 formasi (Statistisi Ahli Pertama 7.002; Pranata Komputer Ahli Pertama 283) dari pengumuman BPS 29 Nov 2026 dan Lampiran 1 (799 baris penempatan). Lokasi Pusat/Daerah ditentukan dari nama unit; kualifikasi dibaca dari Lampiran 1 dan perlu dicek di SSCASN.",
     },
     {
         "id": "bgn",
@@ -1491,38 +1491,51 @@ def parse_kkp(parsed_dir):
 
 
 def parse_bps(parsed_dir):
-    """BPS: pengumuman B-2/02000/KP.100/2026 (29 Nov 2026) hanya memuat total per jabatan (Tabel 1),
-    belum Lampiran 1 (rincian per unit dan prodi). Tiap jabatan jadi satu baris tanpa unit dan tanpa
-    kualifikasi, supaya total 7.285 tercatat tetapi tidak dihitung sebagai formasi prodi tertentu.
+    """BPS: Lampiran 1 pengumuman B-2/02000/KP.100/2026 (29 Nov 2026), rincian per unit.
+
+    Diekstrak oleh scripts/parse_bps_lamp.py ke parsed/BPS/lampiran.json. Total per jabatan
+    dicek terhadap Tabel 1 pengumuman (Statistisi 6.367/114/521/7.002; Pranata Komputer 243/34/6/283).
+    Lokasi: unit yang memuat "Provinsi" atau "Kabupaten"/"Kota" dianggap Daerah, selain itu Pusat.
     """
-    md_path = os.path.join(parsed_dir, "BPS/document.md")
-    md = open(md_path, encoding="utf-8").read()
-    expected = [
-        ("Pranata Komputer Ahli Pertama", 243, 34, 6, 283),
-        ("Statistisi Ahli Pertama", 6367, 114, 521, 7002),
-    ]
-    for jab, u, d, p, t in expected:
-        assert u + d + p == t, (jab, u, d, p, t)
-        assert re.search(r"\|\s*" + re.escape(jab) + r"\s*\|", md), jab
-    assert "7.285" in md and "B-2/02000/KP.100/2026" in md
+    with open(os.path.join(parsed_dir, "BPS/lampiran.json"), encoding="utf-8") as f:
+        raw = json.load(f)
+    expected = {
+        "Statistisi Ahli Pertama": (6367, 114, 521, 7002),
+        "Pranata Komputer Ahli Pertama": (243, 34, 6, 283),
+    }
+    sums = {}
+    for r in raw:
+        v = sums.setdefault(r["jabatan"], [0, 0, 0, 0])
+        v[0] += r["umum"]; v[1] += r["disabilitas"]; v[2] += r["papua"]; v[3] += r["total"]
+    assert set(sums) == set(expected), sorted(sums)
+    for jab, exp in expected.items():
+        assert tuple(sums[jab]) == exp, (jab, sums[jab], exp)
+    assert sum(r["total"] for r in raw) == 7285 and len(raw) == 799, len(raw)
+
     rows = []
-    for jab, u, d, p, t in expected:
+    for r in raw:
+        unit = clean_ws(r["unit"])
+        quals = normalize_qual_list(r["kualifikasi"])
+        if re.search(r"Provinsi|Kabupaten|Kota", unit):
+            lokasi = "Daerah / Regional"
+        else:
+            lokasi = "Pusat (Jakarta)"
         rows.append({
             "agencyId": "bps",
-            "jabatan": jab,
-            "unit": "Belum dirinci (Lampiran 1 BPS belum tersedia)",
-            "lokasiGroup": "Belum dirinci",
-            "quals": [],
-            "jenjang": ["Belum dirinci"],
-            "umum": u,
+            "jabatan": r["jabatan"],
+            "unit": unit or "Badan Pusat Statistik",
+            "lokasiGroup": lokasi,
+            "quals": quals,
+            "jenjang": infer_jenjang(quals, r["jabatan"]),
+            "umum": r["umum"],
             "cumlaude": 0,
-            "disabilitas": d,
-            "papua": p,
+            "disabilitas": r["disabilitas"],
+            "papua": r["papua"],
             "belumDipecah": 0,
-            "total": t,
+            "total": r["total"],
             "salaryMin": 6791100,
             "salaryMax": 9414528,
-            "notes": "Total per jabatan dari pengumuman BPS (Tabel 1). Rincian unit dan program studi ada di Lampiran 1 yang belum tersedia.",
+            "notes": "",
         })
     return rows
 
@@ -1548,8 +1561,8 @@ def build_payload(parsed_dir: str):
     for fn in parsers:
         all_rows.extend(fn(parsed_dir))
 
-    # Sanity check: no empty qualification list (kecuali BPS, yang kualifikasinya belum diumumkan)
-    empty_q = [r for r in all_rows if not r["quals"] and r["agencyId"] != "bps"]
+    # Sanity check: no empty qualification list
+    empty_q = [r for r in all_rows if not r["quals"]]
     assert not empty_q, f"Found {len(empty_q)} rows with empty quals! Sample: {empty_q[:3]}"
 
     # Deduplicate qualification sets

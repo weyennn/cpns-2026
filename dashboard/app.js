@@ -255,7 +255,7 @@
       m.capturedAgenciesNumeric +
       " dari " +
       m.nationalTotalAgencies +
-      " instansi pusat sudah ada rincian angka (12 lengkap, 1 SK Kemenkeu, 1 Info STR Kemenkes, 1 BPS sebagian, 9 menunggu).";
+      " instansi pusat sudah ada rincian angka (13 lengkap, 1 SK Kemenkeu, 1 Info STR Kemenkes, 9 menunggu).";
 
     $("stat-umum").textContent = fmt.format(m.totals.umum);
     $("stat-papua").textContent = fmt.format(m.totals.papua);
