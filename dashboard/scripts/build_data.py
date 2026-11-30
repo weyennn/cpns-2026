@@ -1249,7 +1249,27 @@ AGENCIES_META = [
         "dataNotes": "Belum ada angka formasi 2026 yang rilis saat pemutakhiran data.",
     },
     # 12 Pending Central Agencies (total = 24 official central agencies per Surat Kepala BKN 7758/2026)
-    {"id": "bps", "name": "Badan Pusat Statistik", "shortName": "BPS", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://casn.bps.go.id", "dataNotes": "Portal casn.bps.go.id belum memuat pengumuman CPNS 2026 per 29 Nov 2026."},
+    {
+        "id": "bps",
+        "name": "Badan Pusat Statistik",
+        "shortName": "BPS",
+        "status": "sebagian",
+        "statusLabel": "Total per jabatan (rincian unit belum ada)",
+        "docNumber": "B-2/02000/KP.100/2026 (29 Nov 2026)",
+        "minIpk": 2.75,
+        "minIpkLabel": "2,75 (skala 4,00) untuk lulusan dalam negeri dan luar negeri",
+        "maxAge": "18-35 tahun",
+        "skbType": "Belum diumumkan di pengumuman ini",
+        "skbCategory": "belum_diketahui",
+        "skbDetails": "Rincian SKB belum tercantum di pengumuman ini (lihat SSCASN).",
+        "salaryLabel": "Rp6.791.100 - Rp9.414.528 per bulan",
+        "salaryMin": 6791100,
+        "salaryMax": 9414528,
+        "bond": "Tidak disebut dalam pengumuman.",
+        "specialRules": "Disabilitas: surat dokter RS pemerintah/Puskesmas dan video aktivitas. Papua: akta kelahiran plus surat kepala desa/suku.",
+        "officialUrl": "https://casn.bps.go.id",
+        "dataNotes": "Total 7.285 formasi (Statistisi Ahli Pertama 7.002; Pranata Komputer Ahli Pertama 283) dari pengumuman BPS 29 Nov 2026. Rincian per unit dan program studi ada di Lampiran 1 yang belum dirilis, jadi baris ini belum bisa disaring per prodi atau lokasi.",
+    },
     {
         "id": "bgn",
         "name": "Badan Gizi Nasional",
@@ -1275,13 +1295,236 @@ AGENCIES_META = [
     {"id": "kemendukbangga", "name": "Kemendukbangga / BKKBN", "shortName": "Kemendukbangga", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://www.bkkbn.go.id", "dataNotes": "Menunggu rilis pengumuman resmi CPNS 2026."},
     {"id": "kemendiktisaintek", "name": "Kemendiktisaintek", "shortName": "Kemendiktisaintek", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://casn.kemdiktisaintek.go.id", "dataNotes": "Laman resmi masih menampilkan keterangan belum ada pengumuman CASN."},
     {"id": "kemendikdasmen", "name": "Kemendikdasmen", "shortName": "Kemendikdasmen", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://casn.kemendikdasmen.go.id", "dataNotes": "Laman resmi belum menayangkan pengumuman CPNS 2026."},
-    {"id": "kkp", "name": "Kementerian Kelautan dan Perikanan", "shortName": "KKP", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://ropeg.kkp.go.id", "dataNotes": "Menunggu rilis pengumuman resmi CPNS 2026."},
-    {"id": "kementan", "name": "Kementerian Pertanian", "shortName": "Kementan", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://casn.pertanian.go.id", "dataNotes": "Laman CASN menampilkan status Segera hadir."},
+    {
+        "id": "kkp",
+        "name": "Kementerian Kelautan dan Perikanan",
+        "shortName": "KKP",
+        "status": "lengkap",
+        "statusLabel": "Pengumuman Lengkap",
+        "docNumber": "B.1389/SJ/KP.310/XI/2026 (27 Nov 2026)",
+        "minIpk": None,
+        "minIpkLabel": "Tidak disebut dalam pengumuman",
+        "maxAge": "18-35 tahun",
+        "skbType": "CAT BKN 50% + SKB Tambahan 50%",
+        "skbCategory": "campuran",
+        "skbDetails": "SKB CAT BKN 50% dari total SKB; SKB Tambahan 50% (Tes Potensi dan Kepribadian Karakter, SJT, Tes IQ), besarnya tergantung kelompok jabatan (lihat pengumuman bagian 9).",
+        "salaryLabel": "Rp5,0 juta - Rp8,8 juta per bulan (sesuai Lampiran)",
+        "salaryMin": None,
+        "salaryMax": None,
+        "bond": "Tidak disebut dalam pengumuman.",
+        "specialRules": "Disabilitas: surat dokter RS pemerintah/Puskesmas dan video aktivitas sesuai jabatan. Putra/Putri Papua: akta kelahiran atau surat keterangan lahir plus surat kepala desa/suku. Jabatan tertentu wajib sertifikat keahlian (mis. BST untuk awak kapal). Tidak ada kuota Cum Laude.",
+        "officialUrl": "https://sdmao.kkp.go.id/article/pengumuman/pengadaan-pegawai-negeri-sipil-di-lingkungan-kementerian-kelautan-dan-perikanan-tahun-anggaran-2026/detail/",
+        "dataNotes": "Total 2.132 formasi dari tabel Lampiran I (2.091 Umum) dan Lampiran III (6 Disabilitas, 35 Putra/Putri Papua). Pengumuman tidak mencantumkan total, jadi total ini dijumlahkan dari tabel. Lokasi Jakarta/Daerah ditebak dari nama unit, jadi perlu dicek di SSCASN. Kualifikasi yang tidak terisi di sel tabel diambil dari baris di atasnya.",
+    },
+    {"id": "kementan", "name": "Kementerian Pertanian", "shortName": "Kementan", "status": "menunggu", "statusLabel": "Pengumuman terbit, rincian belum ada", "officialUrl": "https://casn.pertanian.go.id", "dataNotes": "Pengumuman resmi B-3728/KP.110/A2/11/2026 terbit 29 Nov 2026, tetapi PDF hanya menunjuk rincian jabatan dan formasi ke casn.pertanian.go.id. Belum ada angka per jabatan yang bisa dihitung."},
     {"id": "kemenimipas", "name": "Kementerian Imigrasi dan Pemasyarakatan", "shortName": "Kemenimipas", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://kemenimipas.go.id", "dataNotes": "Menunggu rilis pengumuman resmi CPNS 2026."},
     {"id": "kemenlu", "name": "Kementerian Luar Negeri", "shortName": "Kemenlu", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://e-casn.kemlu.go.id", "dataNotes": "Menunggu rilis pengumuman resmi CPNS 2026."},
     {"id": "kemenpora", "name": "Kementerian Pemuda dan Olahraga", "shortName": "Kemenpora", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://www.kemenpora.go.id", "dataNotes": "Menunggu rilis pengumuman resmi CPNS 2026 (mengalokasikan juga jalur Olahragawan Berprestasi)."},
     {"id": "bin", "name": "Badan Intelijen Negara", "shortName": "BIN", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://www.bin.go.id", "dataNotes": "Menunggu rilis pengumuman resmi CPNS 2026."},
 ]
+
+
+def _cell(row, idx):
+    if idx is None or idx >= len(row):
+        return ""
+    return clean_ws(row[idx] or "")
+
+
+def parse_kkp(parsed_dir):
+    """KKP: Lampiran I (kebutuhan umum) + Lampiran III (kebutuhan khusus disabilitas dan Papua).
+
+    Dibaca dari grid tabel Docling (parsed/KKP/parts/*/document.json). Lampiran II (rencana unit
+    pengelompokan SSCASN) tidak dihitung. Baris yang tidak punya angka jumlah formasi dilewati dan
+    dihitung agar kelihatan di log. Total dicek terhadap jumlah baris tabel.
+    """
+    part_files = sorted(glob.glob(os.path.join(parsed_dir, "KKP/parts/*/document.json")))
+    if not part_files:
+        raise SystemExit("KKP: parts/*/document.json tidak ditemukan")
+
+    records = []
+    skipped_blank = 0
+    carried_jab = carried_qual = 0
+    cur_jab_global = ""
+    last_qual = ""
+    qual_by_jab = {}
+    lamp = None
+    section = "umum"
+    for pf in part_files:
+        d = json.load(open(pf, encoding="utf-8"))
+        texts = d.get("texts", [])
+        tables = d.get("tables", [])
+        for child in d["body"]["children"]:
+            ref = child["$ref"].split("/")
+            kind, idx = ref[1], int(ref[2])
+            if kind == "texts":
+                t = clean_ws(texts[idx].get("text", ""))
+                # Urutan Docling: label "Penyandang Disabilitas"/"Putra-Putri Papua" bisa muncul
+                # sebelum judul "RINCIAN KEBUTUHAN KHUSUS", jadi judul hanya menandai lampiran.
+                if t.startswith("RINCIAN KEBUTUHAN UMUM") or t.startswith("Lampiran I Pengumuman"):
+                    lamp, section = "I", "umum"
+                elif re.match(r"Lampiran II\b", t):
+                    lamp = "II"
+                elif re.match(r"Lampiran III\b", t) or t.startswith("RINCIAN KEBUTUHAN KHUSUS"):
+                    lamp = "III"
+                elif t.startswith("Penyandang Disabilitas") and lamp in ("II", "III"):
+                    section = "dis"
+                elif t.startswith("Putra-Putri Papua") and lamp in ("II", "III"):
+                    section = "papua"
+                continue
+            if kind != "tables" or lamp not in ("I", "III"):
+                continue
+            grid = tables[idx]["data"]["grid"]
+            hdr_i = None
+            for i, row in enumerate(grid):
+                if any("Kualifikasi" in clean_ws(c.get("text", "")) for c in row):
+                    hdr_i = i
+                    break
+            if hdr_i is None:
+                continue
+            hdr = [clean_ws(c.get("text", "")) for c in grid[hdr_i]]
+
+            def find(*keys):
+                for k in keys:
+                    for j, h in enumerate(hdr):
+                        if k in h:
+                            return j
+                return None
+
+            qi = find("Kualifikasi")
+            ci = find("Jumlah Formasi", "Jumlah")
+            ui = find("Unit Kerja")
+            di = find("Dapat Diisi")
+            mi = find("Gaji Minimal")
+            xi = find("Gaji Maksimal")
+            ji = find("Nama Jabat")
+            if ji is None:
+                ji = max(0, (qi or 1) - 1)
+            has_no = hdr[0].strip() == "No"
+            assert qi is not None and ci is not None and ui is not None, (pf, hdr)
+
+            for row in grid[hdr_i + 1:]:
+                cells = [c.get("text", "") for c in row]
+                # Baris header berulang di halaman lanjutan
+                if any("Kualifikasi" in clean_ws(c) or "Jumlah Formasi" in clean_ws(c) for c in cells):
+                    continue
+                jab = _cell(cells, ji)
+                if not has_no and ji == 0:
+                    jab = re.sub(r"^\d+\s+", "", jab)
+                if jab:
+                    cur_jab_global = jab
+                    last_qual = ""
+                cnt_txt = _cell(cells, ci)
+                if not re.search(r"\d", cnt_txt):
+                    if _cell(cells, qi) or _cell(cells, ui):
+                        skipped_blank += 1
+                    continue
+                cnt = parse_int(cnt_txt)
+                qual_raw = _cell(cells, qi)
+                if qual_raw:
+                    last_qual = qual_raw
+                    qual_by_jab[cur_jab_global] = qual_raw
+                elif last_qual:
+                    qual_raw = last_qual
+                    carried_qual += 1
+                elif cur_jab_global in qual_by_jab:
+                    qual_raw = qual_by_jab[cur_jab_global]
+                    carried_qual += 1
+                if not cur_jab_global:
+                    raise SystemExit(f"KKP: jabatan belum ditemukan di {pf}")
+                if not jab and cur_jab_global:
+                    carried_jab += 1
+                dis_txt = _cell(cells, di)
+                sal_min = parse_int(_cell(cells, mi)) or None
+                sal_max = parse_int(_cell(cells, xi)) or None
+                records.append({
+                    "lampiran": lamp,
+                    "section": "umum" if lamp == "I" else section,
+                    "jabatan": cur_jab_global,
+                    "qualRaw": qual_raw,
+                    "count": cnt,
+                    "unit": _cell(cells, ui),
+                    "disabilitasDapat": dis_txt,
+                    "salaryMin": sal_min,
+                    "salaryMax": sal_max,
+                })
+
+    rows = []
+    for r in records:
+        if not r["jabatan"] or not r["unit"]:
+            raise SystemExit(f"KKP: baris tanpa jabatan/unit: {r}")
+        quals = normalize_qual_list(r["qualRaw"])
+        umum = r["count"] if r["section"] == "umum" else 0
+        dis = r["count"] if r["section"] == "dis" else 0
+        papua = r["count"] if r["section"] == "papua" else 0
+        notes = []
+        if r["section"] == "umum" and r["disabilitasDapat"]:
+            notes.append("Disabilitas: " + ("dapat melamar" if r["disabilitasDapat"].lower() == "dapat" else "tidak dapat melamar formasi ini"))
+        if r["section"] == "dis":
+            notes.append("Formasi khusus penyandang disabilitas (Lampiran III).")
+        if r["section"] == "papua":
+            notes.append("Formasi khusus Putra/Putri Papua (Lampiran III).")
+        rows.append({
+            "agencyId": "kkp",
+            "jabatan": r["jabatan"],
+            "unit": r["unit"],
+            "lokasiGroup": classify_location(r["unit"], "kkp"),
+            "quals": quals,
+            "jenjang": infer_jenjang(quals, r["jabatan"]),
+            "umum": umum,
+            "cumlaude": 0,
+            "disabilitas": dis,
+            "papua": papua,
+            "belumDipecah": 0,
+            "total": r["count"],
+            "salaryMin": r["salaryMin"],
+            "salaryMax": r["salaryMax"],
+            "notes": " ".join(notes),
+        })
+
+    tot = {"umum": 0, "dis": 0, "papua": 0}
+    for r in records:
+        tot[r["section"] if r["lampiran"] == "III" else "umum"] += r["count"]
+    print(f"KKP: {len(rows)} baris, umum={tot['umum']}, disabilitas={tot['dis']}, papua={tot['papua']}, "
+          f"total={sum(tot.values())}, baris tanpa angka dilewati={skipped_blank}, "
+          f"jabatan dibawa dari tabel sebelumnya={carried_jab}, kualifikasi dibawa={carried_qual}")
+    return rows
+
+
+def parse_bps(parsed_dir):
+    """BPS: pengumuman B-2/02000/KP.100/2026 (29 Nov 2026) hanya memuat total per jabatan (Tabel 1),
+    belum Lampiran 1 (rincian per unit dan prodi). Tiap jabatan jadi satu baris tanpa unit dan tanpa
+    kualifikasi, supaya total 7.285 tercatat tetapi tidak dihitung sebagai formasi prodi tertentu.
+    """
+    md_path = os.path.join(parsed_dir, "BPS/document.md")
+    md = open(md_path, encoding="utf-8").read()
+    expected = [
+        ("Pranata Komputer Ahli Pertama", 243, 34, 6, 283),
+        ("Statistisi Ahli Pertama", 6367, 114, 521, 7002),
+    ]
+    for jab, u, d, p, t in expected:
+        assert u + d + p == t, (jab, u, d, p, t)
+        assert re.search(r"\|\s*" + re.escape(jab) + r"\s*\|", md), jab
+    assert "7.285" in md and "B-2/02000/KP.100/2026" in md
+    rows = []
+    for jab, u, d, p, t in expected:
+        rows.append({
+            "agencyId": "bps",
+            "jabatan": jab,
+            "unit": "Belum dirinci (Lampiran 1 BPS belum tersedia)",
+            "lokasiGroup": "Belum dirinci",
+            "quals": [],
+            "jenjang": ["Belum dirinci"],
+            "umum": u,
+            "cumlaude": 0,
+            "disabilitas": d,
+            "papua": p,
+            "belumDipecah": 0,
+            "total": t,
+            "salaryMin": 6791100,
+            "salaryMax": 9414528,
+            "notes": "Total per jabatan dari pengumuman BPS (Tabel 1). Rincian unit dan program studi ada di Lampiran 1 yang belum tersedia.",
+        })
+    return rows
 
 
 def build_payload(parsed_dir: str):
@@ -1298,13 +1541,15 @@ def build_payload(parsed_dir: str):
         parse_polri,
         parse_bssn,
         parse_bgn,
+        parse_kkp,
+        parse_bps,
     ]
     all_rows = []
     for fn in parsers:
         all_rows.extend(fn(parsed_dir))
 
-    # Sanity check: no empty qualification list
-    empty_q = [r for r in all_rows if not r["quals"]]
+    # Sanity check: no empty qualification list (kecuali BPS, yang kualifikasinya belum diumumkan)
+    empty_q = [r for r in all_rows if not r["quals"] and r["agencyId"] != "bps"]
     assert not empty_q, f"Found {len(empty_q)} rows with empty quals! Sample: {empty_q[:3]}"
 
     # Deduplicate qualification sets

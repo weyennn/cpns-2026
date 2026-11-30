@@ -167,7 +167,7 @@
     var groups = [
       { key: "lengkap", label: "Pengumuman lengkap", color: "var(--st-ok)", n: 0 },
       { key: "menunggu", label: "Menunggu pengumuman", color: "var(--st-wait)", n: 0 },
-      { key: "lain", label: "SK / info awal", color: "var(--st-other)", n: 0 }
+      { key: "lain", label: "Sebagian / SK / info awal", color: "var(--st-other)", n: 0 }
     ];
     ags.forEach(function (a) {
       var g = groups[a.status === "lengkap" ? 0 : (a.status === "menunggu" ? 1 : 2)];
@@ -255,7 +255,7 @@
       m.capturedAgenciesNumeric +
       " dari " +
       m.nationalTotalAgencies +
-      " instansi pusat sudah ada rincian angka (11 lengkap, 1 SK Kemenkeu, 1 Info STR Kemenkes, 11 menunggu).";
+      " instansi pusat sudah ada rincian angka (12 lengkap, 1 SK Kemenkeu, 1 Info STR Kemenkes, 1 BPS sebagian, 9 menunggu).";
 
     $("stat-umum").textContent = fmt.format(m.totals.umum);
     $("stat-papua").textContent = fmt.format(m.totals.papua);
@@ -740,8 +740,8 @@
     var maxAg = agList.length ? agList[0].totalFormasi : 1;
 
     $("chart-agency-sub").textContent = exKh
-      ? "Menampilkan 10 instansi selain Kemenhut (total 15.197 kursi). Klik batang untuk menyaring tabel."
-      : "Menampilkan 12 instansi yang sudah memiliki data angka (total 86.815 kursi). Klik batang untuk menyaring tabel.";
+      ? "Menampilkan 13 instansi selain Kemenhut (total 26.232 kursi). Klik batang untuk menyaring tabel."
+      : "Menampilkan 14 instansi yang sudah memiliki data angka (total 96.232 kursi). Klik batang untuk menyaring tabel.";
 
     $("chart-agencies").innerHTML = agList.map(function (a, idx) {
       var pct = Math.max(1.5, (a.totalFormasi / maxAg) * 100);
@@ -912,7 +912,7 @@
     var flt = state.trackerFilter;
     var list = state.data.agencies.filter(function (a) {
       if (flt === "lengkap") return a.status === "lengkap";
-      if (flt === "parsial") return a.status === "sk_sementara" || a.status === "info_str";
+      if (flt === "parsial") return a.status === "sk_sementara" || a.status === "info_str" || a.status === "sebagian";
       if (flt === "menunggu") return a.status === "menunggu";
       return true;
     });
