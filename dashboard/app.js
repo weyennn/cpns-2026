@@ -20,6 +20,7 @@
       jenjang: "all",
       jalur: "all",
       lokasi: "all",
+      prov: "all",
       skb: "all",
       ipk: "all",
       sort: "total_desc"
@@ -203,6 +204,7 @@
       })
       .then(function (data) {
         state.data = data;
+        populateProvinces(data.formations);
         state.agencyMap = {};
         data.agencies.forEach(function (a) {
           state.agencyMap[a.id] = a;
@@ -293,6 +295,7 @@
       if (f.agency !== "all" && r.a !== f.agency) continue;
       if (f.jenjang !== "all" && r.lv.indexOf(f.jenjang) === -1) continue;
       if (f.lokasi !== "all" && r.l !== f.lokasi) continue;
+      if (f.prov !== "all" && r.p !== f.prov) continue;
 
       if (f.jalur === "umum" && r.c[0] <= 0) continue;
       if (f.jalur === "cumlaude" && r.c[1] <= 0) continue;
@@ -375,6 +378,7 @@
       tags.push({ key: "jalur", label: "Jalur: " + jl });
     }
     if (f.lokasi !== "all") tags.push({ key: "lokasi", label: "Wilayah: " + f.lokasi });
+    if (f.prov !== "all") tags.push({ key: "prov", label: "Provinsi: " + f.prov });
     if (f.skb !== "all") {
       var sl = { cat_saja: "SKB CAT Saja", campuran: "SKB Campuran", tambahan: "Ada SKB Tambahan", belum_rilis: "SKB Menunggu" }[f.skb];
       tags.push({ key: "skb", label: sl });
@@ -698,7 +702,7 @@
     }
 
     var lines = [
-      ["Instansi", "Jabatan", "Unit Penempatan", "Wilayah", "Jenjang", "Umum", "Cum Laude", "Disabilitas", "Putra/i Papua", "Belum Dipecah", "Total", "Kualifikasi Pendidikan", "Skema SKB", "IPK Minimal"].map(csvCell).join(",")
+      ["Instansi", "Jabatan", "Unit Penempatan", "Wilayah", "Provinsi", "Jenjang", "Umum", "Cum Laude", "Disabilitas", "Putra/i Papua", "Belum Dipecah", "Total", "Kualifikasi Pendidikan", "Skema SKB", "IPK Minimal"].map(csvCell).join(",")
     ];
 
     for (var i = 0; i < state.filtered.length; i++) {
@@ -709,6 +713,7 @@
         r.j,
         r.u,
         r.l,
+        r.p,
         r.lv.join("; "),
         r.c[0], r.c[1], r.c[2], r.c[3], r.c[4], r.c[5],
         qs[r.q].join("; "),
@@ -941,13 +946,27 @@
   }
 
   /* Filter Helpers */
+  // Isi pilihan Provinsi dari data: provinsi bernama dulu (abjad), lalu Pusat (Jakarta), lalu Tidak dirinci
+  function populateProvinces(formations) {
+    var sel = $("f-prov");
+    if (!sel) return;
+    var seen = {};
+    formations.forEach(function (r) { seen[r.p] = (seen[r.p] || 0) + 1; });
+    var names = Object.keys(seen).filter(function (k) { return k !== "Pusat (Jakarta)" && k !== "Tidak dirinci"; }).sort();
+    var extra = ["Pusat (Jakarta)", "Tidak dirinci"].filter(function (k) { return seen[k]; });
+    sel.innerHTML = '<option value="all">Semua Provinsi</option>' + names.concat(extra).map(function (k) {
+      return '<option value="' + esc(k) + '">' + esc(k) + "</option>";
+    }).join("");
+  }
+
   function resetAllFilters() {
-    state.filters = { q: "", agency: "all", jenjang: "all", jalur: "all", lokasi: "all", skb: "all", ipk: "all", sort: "total_desc" };
+    state.filters = { q: "", agency: "all", jenjang: "all", jalur: "all", lokasi: "all", prov: "all", skb: "all", ipk: "all", sort: "total_desc" };
     $("f-query").value = "";
     $("f-agency").value = "all";
     $("f-jenjang").value = "all";
     $("f-jalur").value = "all";
     $("f-lokasi").value = "all";
+    $("f-prov").value = "all";
     $("f-skb").value = "all";
     $("f-ipk").value = "all";
     $("f-sort").value = "total_desc";
@@ -978,6 +997,7 @@
       ["f-jenjang", "jenjang"],
       ["f-jalur", "jalur"],
       ["f-lokasi", "lokasi"],
+      ["f-prov", "prov"],
       ["f-skb", "skb"],
       ["f-ipk", "ipk"],
       ["f-sort", "sort"]
@@ -1036,7 +1056,7 @@
         $("f-query").value = "";
       } else {
         state.filters[key] = "all";
-        var idMap = { agency: "f-agency", jenjang: "f-jenjang", jalur: "f-jalur", lokasi: "f-lokasi", skb: "f-skb", ipk: "f-ipk" };
+        var idMap = { agency: "f-agency", jenjang: "f-jenjang", jalur: "f-jalur", lokasi: "f-lokasi", prov: "f-prov", skb: "f-skb", ipk: "f-ipk" };
         if (idMap[key]) $(idMap[key]).value = "all";
       }
       applyFilters();

@@ -902,6 +902,76 @@ def parse_bssn(parsed_dir):
     }]
 
 
+# Provinsi dari teks unit penempatan (huruf besar-kecil diabaikan, pola terpanjang menang).
+# Singkatan dipakai karena banyak unit Polri (POLDA JATIM, POLDA SULUT, dst.) dan KPPG.
+PROVINCE_PATTERNS = [
+    ("Aceh", ["ACEH"]),
+    ("Sumatera Utara", ["SUMATERA UTARA", "SUMUT", "SUMATRA UTARA"]),
+    ("Sumatera Barat", ["SUMATERA BARAT", "SUMBAR"]),
+    ("Riau", ["RIAU"]),
+    ("Kepulauan Riau", ["KEPULAUAN RIAU", "KEPRI"]),
+    ("Jambi", ["JAMBI"]),
+    ("Sumatera Selatan", ["SUMATERA SELATAN", "SUMSEL"]),
+    ("Bengkulu", ["BENGKULU"]),
+    ("Lampung", ["LAMPUNG"]),
+    ("Kepulauan Bangka Belitung", ["BANGKA BELITUNG", "BABEL"]),
+    ("DKI Jakarta", ["DKI JAKARTA", "METRO JAYA", "JAKARTA"]),
+    ("Jawa Barat", ["JAWA BARAT", "JABAR"]),
+    ("Jawa Tengah", ["JAWA TENGAH", "JATENG"]),
+    ("DI Yogyakarta", ["DI YOGYAKARTA", "D.I. YOGYAKARTA", "D.I YOGYAKARTA", "YOGYAKARTA", "DIY"]),
+    ("Jawa Timur", ["JAWA TIMUR", "JATIM"]),
+    ("Banten", ["BANTEN"]),
+    ("Bali", ["BALI"]),
+    ("Nusa Tenggara Barat", ["NUSA TENGGARA BARAT", "NTB"]),
+    ("Nusa Tenggara Timur", ["NUSA TENGGARA TIMUR", "NTT"]),
+    ("Kalimantan Barat", ["KALIMANTAN BARAT", "KALBAR"]),
+    ("Kalimantan Tengah", ["KALIMANTAN TENGAH", "KALTENG"]),
+    ("Kalimantan Selatan", ["KALIMANTAN SELATAN", "KALSEL"]),
+    ("Kalimantan Timur", ["KALIMANTAN TIMUR", "KALTIM"]),
+    ("Kalimantan Utara", ["KALIMANTAN UTARA", "KALTARA"]),
+    ("Sulawesi Utara", ["SULAWESI UTARA", "SULUT"]),
+    ("Sulawesi Tengah", ["SULAWESI TENGAH", "SULTENG"]),
+    ("Sulawesi Selatan", ["SULAWESI SELATAN", "SULSEL"]),
+    ("Sulawesi Tenggara", ["SULAWESI TENGGARA", "SULTRA"]),
+    ("Sulawesi Barat", ["SULAWESI BARAT", "SULBAR"]),
+    ("Gorontalo", ["GORONTALO"]),
+    ("Maluku Utara", ["MALUKU UTARA", "MALUT"]),
+    ("Maluku", ["MALUKU"]),
+    ("Papua Barat Daya", ["PAPUA BARAT DAYA"]),
+    ("Papua Barat", ["PAPUA BARAT"]),
+    ("Papua Selatan", ["PAPUA SELATAN"]),
+    ("Papua Tengah", ["PAPUA TENGAH"]),
+    ("Papua Pegunungan", ["PAPUA PEGUNUNGAN"]),
+    ("Papua", ["PAPUA"]),
+]
+_PROV_RX = sorted(
+    [(re.compile(r"(?<![A-Z])" + re.escape(pat) + r"(?![A-Z])", re.I), name)
+     for name, pats in PROVINCE_PATTERNS for pat in pats],
+    key=lambda x: -len(x[0].pattern),
+)
+
+
+def province_of(unit: str, lokasi_group: str) -> str:
+    """Cocokkan nama provinsi di teks unit, per segmen unit (dipisah "|").
+
+    Segmen yang memuat WILAYAH/REGIONAL dan juga "DAN", koma, atau tanda hubung dianggap
+    daftar beberapa provinsi (mis. "BALAI ... WILAYAH MALUKU DAN PAPUA", "Regional Sulawesi,
+    Maluku, ..."), jadi tidak dipakai. Segmen kanwil satu provinsi (mis. "KANTOR WILAYAH ...
+    SUMATERA UTARA") tetap dipakai.
+    """
+    text = clean_ws(unit or "")
+    for seg in [x.strip() for x in text.split("|")]:
+        up = seg.upper()
+        if re.search(r"\bWILAYAH\b|\bREGIONAL\b", up) and re.search(r"\bDAN\b|,|-", up):
+            continue
+        for rx, name in _PROV_RX:
+            if rx.search(seg):
+                return name
+    if lokasi_group == "Pusat (Jakarta)":
+        return "Pusat (Jakarta)"
+    return "Tidak dirinci"
+
+
 def parse_bgn(parsed_dir):
     """BGN: lampiran 509 baris (alokasi per unit) + tabel kebutuhan khusus di badan pengumuman.
 
@@ -1625,6 +1695,7 @@ def build_payload(parsed_dir: str):
             "j": r["jabatan"],
             "u": r["unit"],
             "l": r["lokasiGroup"],
+            "p": province_of(r["unit"], r["lokasiGroup"]),
             "q": r["qualSetId"],
             "lv": r["jenjang"],
             "c": [r["umum"], r["cumlaude"], r["disabilitas"], r["papua"], r["belumDipecah"], r["total"]],
