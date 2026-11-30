@@ -1668,8 +1668,8 @@ def build_payload(parsed_dir: str):
     grand_total = sum(r["total"] for r in all_rows)
     payload = {
         "meta": {
-            "updatedAt": "2026-11-29",
-            "updatedLabel": "29 November 2026",
+            "updatedAt": "2026-11-30",
+            "updatedLabel": "30 November 2026",
             "nationalTargetTotal": 154052,
             "nationalTotalAgencies": 24,
             "nationalPolicyRef": "Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026 dan KepmenPANRB No. 674 Tahun 2026",
