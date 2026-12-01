@@ -972,6 +972,14 @@ def province_of(unit: str, lokasi_group: str) -> str:
     return "Tidak dirinci"
 
 
+def _prov_override(r):
+    if r["agencyId"] == "kemendukbangga":
+        for city, prov in KEMENDUKBANGGA_UPT_PROV.items():
+            if r["unit"].rstrip().endswith(city):
+                return prov
+    return None
+
+
 def parse_bgn(parsed_dir):
     """BGN: lampiran 509 baris (alokasi per unit) + tabel kebutuhan khusus di badan pengumuman.
 
@@ -1362,9 +1370,49 @@ AGENCIES_META = [
         "dataNotes": "15 jabatan, 509 unit penempatan, total 1.618 formasi (1.563 Umum, 33 Disabilitas, 6 Putra/Putri Papua, 16 Cum Laude). Rincian per unit: 30 Disabilitas dan 16 Cum Laude tercatat per unit; 6 Papua dan 3 Disabilitas (Biro Umum dan Keuangan) tidak dirinci per unit, jadi masuk kolom Umum.",
     },
     {"id": "kemenag", "name": "Kementerian Agama", "shortName": "Kemenag", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://casn.kemenag.go.id", "dataNotes": "Laman CASN dalam pemeliharaan / belum menayangkan pengumuman 2026."},
-    {"id": "kemendukbangga", "name": "Kemendukbangga / BKKBN", "shortName": "Kemendukbangga", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://www.bkkbn.go.id", "dataNotes": "Menunggu rilis pengumuman resmi CPNS 2026."},
+    {
+        "id": "kemendukbangga",
+        "name": "Kemendukbangga / BKKBN",
+        "shortName": "Kemendukbangga",
+        "status": "lengkap",
+        "statusLabel": "Pengumuman Lengkap",
+        "docNumber": "7608/KP.02.02/B4/2026 (28 Nov 2026)",
+        "minIpk": 3.0,
+        "minIpkLabel": "3,00 (Putra/Putri Papua 2,75; Cum Laude 3,51)",
+        "maxAge": "18-35 tahun",
+        "skbType": "CAT BKN",
+        "skbCategory": "cat",
+        "skbDetails": "Seleksi administrasi, SKD CAT (bobot 40%), SKB CAT (bobot 60%). Wajib skor TOEFL ITP/prediction minimal 450 atau IELTS minimal 5.0 (2 tahun terakhir), kecuali Putra/Putri Papua.",
+        "salaryLabel": "Rp2,49 juta - Rp9,02 juta per bulan (sesuai Lampiran III)",
+        "salaryMin": 2485900,
+        "salaryMax": 9024528,
+        "bond": "Tidak disebut dalam pengumuman.",
+        "specialRules": "Disabilitas: surat dokter RS pemerintah/Puskesmas dan video aktivitas sesuai jabatan. Cum Laude: IPK minimal 3,51 dan kampus serta prodi akreditasi A/Unggul. Pelamar hanya boleh melamar 1 instansi dan 1 jabatan. Sanksi 2 tahun anggaran bagi yang mengundurkan diri setelah lulus akhir.",
+        "officialUrl": "https://www.kemendukbangga.go.id/penerimaan-casn",
+        "dataNotes": "Total 1.049 formasi (966 Umum, 21 Disabilitas, 52 Cum Laude, 10 Putra/Putri Papua) di 35 lokasi: Pusat, 29 Perwakilan BKKBN provinsi, dan 5 UPT Balai Pendidikan dan Pelatihan. 938 formasi untuk Penyuluh KB dan Petugas Lapangan KB. Tabel dibaca dari garis tabel PDF karena grid Doclingo memecah sel Lokasi; total dicek terhadap baris Total resmi.",
+    },
     {"id": "kemendiktisaintek", "name": "Kemendiktisaintek", "shortName": "Kemendiktisaintek", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://casn.kemdiktisaintek.go.id", "dataNotes": "Laman resmi masih menampilkan keterangan belum ada pengumuman CASN."},
-    {"id": "kemendikdasmen", "name": "Kemendikdasmen", "shortName": "Kemendikdasmen", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://casn.kemendikdasmen.go.id", "dataNotes": "Laman resmi belum menayangkan pengumuman CPNS 2026."},
+    {
+        "id": "kemendikdasmen",
+        "name": "Kemendikdasmen",
+        "shortName": "Kemendikdasmen",
+        "status": "lengkap",
+        "statusLabel": "Pengumuman Lengkap",
+        "docNumber": "26289/B/MDM.A/KP.01.01/2026",
+        "minIpk": 3.0,
+        "minIpkLabel": "3,00 (jabatan guru 3,25)",
+        "maxAge": "18-35 tahun",
+        "skbType": "CAT BKN (guru + SKB tambahan)",
+        "skbCategory": "campuran",
+        "skbDetails": "Seleksi administrasi, SKD, SKB CAT BKN. Pelamar Jabatan Fungsional guru mendapat SKB tambahan: praktik mengajar dan kemampuan bahasa Inggris (bobot SKB CAT BKN 50%).",
+        "salaryLabel": "Rp5,06 juta - Rp8,85 juta per bulan (sesuai pengumuman bagian IV)",
+        "salaryMin": 5061450,
+        "salaryMax": 8852750,
+        "bond": "Tidak disebut dalam pengumuman.",
+        "specialRules": "Guru wajib sertifikat pendidik yang linier dan terdaftar. Pelamar Sekolah Nasional Terintegrasi (SNT) memilih regional penempatan dan bersedia ditempatkan di wilayah regional itu. Disabilitas: hanya jabatan administratif yang mampu memanfaatkan teknologi informasi; wajib surat dokter RS pemerintah/Puskesmas.",
+        "officialUrl": "https://casn.kemendikdasmen.go.id",
+        "dataNotes": "Total 3.187 formasi (3.123 Umum, 64 Disabilitas) dalam 1.165 rincian, 1.460 untuk SNT (guru 1.154, tenaga teknis 306) dan 1.727 unit pusat dan UPT. Berkas yang diunduh bermetadata Draft Pengumuman, jadi cek ulang ke SSCASN. Lokasi SNT hanya sampai regional (I-IV), unit lain ditebak dari nama unit, jadi perlu dicek di SSCASN.",
+    },
     {
         "id": "kkp",
         "name": "Kementerian Kelautan dan Perikanan",
@@ -1617,6 +1665,143 @@ def parse_bps(parsed_dir):
     return rows
 
 
+def parse_kemendukbangga(parsed_dir):
+    """Kemendukbangga/BKKBN: Pengumuman 7608/KP.02.02/B4/2026, Lampiran I-III.
+
+    Doclingo menghasilkan JSON/markdown (parsed/Kemendukbangga/*), tetapi sel Lokasi yang digabung
+    di Lampiran II terpecah. Karena itu scripts/parse_kemendukbangga.py membaca garis tabel PDF dan
+    menulis lampiran.json; total dicek terhadap baris Total resmi (966/21/52/10 = 1.049).
+    """
+    with open(os.path.join(parsed_dir, "Kemendukbangga/lampiran.json"), encoding="utf-8") as f:
+        raw = json.load(f)
+    rows_in, salary = raw["rows"], raw["salary"]
+    assert sum(r["total"] for r in rows_in) == 1049
+    assert (sum(r["umum"] for r in rows_in), sum(r["disabilitas"] for r in rows_in),
+            sum(r["cumlaude"] for r in rows_in), sum(r["papua"] for r in rows_in)) == (966, 21, 52, 10)
+    rows = []
+    for r in rows_in:
+        lok = clean_ws(r["lokasi"])
+        quals = normalize_qual_list(r["kualifikasi"])
+        assert quals, r
+        group = "Pusat (Jakarta)" if lok == "Pusat" else "Daerah / Regional"
+        unit = "Kemendukbangga/BKKBN (Pusat, Jakarta)" if lok == "Pusat" else lok
+        smin, smax = salary.get(r["jabatan"].upper(), (None, None))
+        rows.append({
+            "agencyId": "kemendukbangga",
+            "jabatan": r["jabatan"],
+            "unit": unit,
+            "lokasiGroup": group,
+            "quals": quals,
+            "jenjang": infer_jenjang(quals, r["jabatan"]),
+            "umum": r["umum"],
+            "cumlaude": r["cumlaude"],
+            "disabilitas": r["disabilitas"],
+            "papua": r["papua"],
+            "belumDipecah": 0,
+            "total": r["total"],
+            "salaryMin": smin,
+            "salaryMax": smax,
+            "notes": "",
+            "flags": [],
+        })
+    return rows
+
+
+# Kota/kabupaten UPT Kemendukbangga -> provinsi (nama tidak memuat nama provinsi).
+KEMENDUKBANGGA_UPT_PROV = {
+    "Pati": "Jawa Tengah", "Ambarawa": "Jawa Tengah", "Banyumas": "Jawa Tengah",
+    "Jember": "Jawa Timur", "Bogor": "Jawa Barat", "Garut": "Jawa Barat",
+}
+
+
+def _title_jabatan(text):
+    words = []
+    for w in clean_ws(text).title().split(" "):
+        low = w.lower()
+        if low in ("dan", "di", "atau", "dalam"):
+            w = low
+        elif low in ("apbn", "asn", "bmn", "tik", "ipa", "ips", "ppkn", "apbd"):
+            w = w.upper()
+        words.append(w)
+    return " ".join(words)
+
+
+GURU_QUAL = "S-1/D-IV SESUAI SERTIFIKAT PENDIDIK (PRODI TIDAK DIRINCI)"
+
+
+def parse_kemendikdasmen(parsed_dir):
+    """Kemendikdasmen: Pengumuman 26289/B/MDM.A/KP.01.01/2026, lampiran rincian (157 hlm).
+
+    Dibaca dari grid tabel Doclingo (parsed/Kemendikdasmen/lamp2/parts/*/document.json), 8 kolom:
+    No | Jabatan | Kualifikasi | Keterangan | Disabilitas | Umum | Total | Penempatan.
+    Dicek: nomor urut 1..1165 tanpa lubang, jumlah 3.187 (64 Disabilitas + 3.123 Umum).
+    """
+    import glob
+    rows_raw = []
+    for path in sorted(glob.glob(os.path.join(parsed_dir, "Kemendikdasmen/lamp2/parts/*/document.json"))):
+        with open(path, encoding="utf-8") as f:
+            doc = json.load(f)
+        for t in doc["tables"]:
+            if t["data"]["num_cols"] != 8:
+                continue
+            g = [[None] * 8 for _ in range(t["data"]["num_rows"])]
+            for c in t["data"]["table_cells"]:
+                for rr in range(c["start_row_offset_idx"], c["end_row_offset_idx"]):
+                    for kk in range(c["start_col_offset_idx"], c["end_col_offset_idx"]):
+                        g[rr][kk] = c["text"]
+            for r in g:
+                r = [(x or "").strip() for x in r]
+                if re.fullmatch(r"\d+", r[0]) and re.fullmatch(r"\d+", r[6] or "x"):
+                    rows_raw.append(r)
+    nos = [int(r[0]) for r in rows_raw]
+    assert nos == list(range(1, 1166)), (len(nos), nos[:3])
+    dis = sum(int(r[4] or 0) for r in rows_raw)
+    umum = sum(int(r[5] or 0) for r in rows_raw)
+    assert (dis, umum, dis + umum) == (64, 3123, 3187), (dis, umum)
+    assert all(int(r[4] or 0) + int(r[5] or 0) == int(r[6]) for r in rows_raw)
+
+    # Rentang penghasilan per jabatan dari tabel di pengumuman (bagian IV).
+    sal = {}
+    md = open(os.path.join(parsed_dir, "Kemendikdasmen/lamp2/parts/0001-0025/document.md"), encoding="utf-8").read()
+    for m in re.finditer(r"\|\s*\d+\s*\|\s*([^|]+?)\s*\|\s*(?:Fungsional|Pelaksana)\s*\|\s*Rp([\d.]+)\s*\|\s*Rp([\d.]+)", md):
+        sal[clean_ws(m.group(1)).upper()] = (int(m.group(2).replace(".", "")), int(m.group(3).replace(".", "")))
+
+    rows = []
+    for r in rows_raw:
+        jab = _title_jabatan(r[1])
+        unit = clean_ws(r[7])
+        quals = normalize_qual_list(r[2].replace(", ", " | "))
+        is_guru = not quals and r[1].upper().startswith("GURU AHLI PERTAMA")
+        if is_guru:
+            quals = [GURU_QUAL]
+        assert quals, r
+        if unit.startswith("Sekolah Nasional Terintegrasi"):
+            group = "Daerah / Regional"
+        else:
+            group = classify_location(unit, "kemendikdasmen")
+        base = clean_ws(r[1]).split(" - ")[0].upper()
+        smin, smax = sal.get(clean_ws(r[1]).upper()) or sal.get(base) or (None, None)
+        rows.append({
+            "agencyId": "kemendikdasmen",
+            "jabatan": jab,
+            "unit": unit,
+            "lokasiGroup": group,
+            "quals": quals,
+            "jenjang": infer_jenjang(quals, jab),
+            "umum": int(r[5] or 0),
+            "cumlaude": 0,
+            "disabilitas": int(r[4] or 0),
+            "papua": 0,
+            "belumDipecah": 0,
+            "total": int(r[6]),
+            "salaryMin": smin,
+            "salaryMax": smax,
+            "notes": ("Keterangan pendidikan: " + clean_ws(r[3])) if r[3] else "",
+            "flags": ["lokasi"] + (["sertifikat"] if is_guru else []),
+        })
+    return rows
+
+
 def build_payload(parsed_dir: str):
     parsers = [
         parse_kemenhut,
@@ -1633,6 +1818,8 @@ def build_payload(parsed_dir: str):
         parse_bgn,
         parse_kkp,
         parse_bps,
+        parse_kemendukbangga,
+        parse_kemendikdasmen,
     ]
     all_rows = []
     for fn in parsers:
@@ -1702,7 +1889,7 @@ def build_payload(parsed_dir: str):
             "j": r["jabatan"],
             "u": r["unit"],
             "l": r["lokasiGroup"],
-            "p": province_of(r["unit"], r["lokasiGroup"]),
+            "p": _prov_override(r) or province_of(r["unit"], r["lokasiGroup"]),
             "q": r["qualSetId"],
             "lv": r["jenjang"],
             "c": [r["umum"], r["cumlaude"], r["disabilitas"], r["papua"], r["belumDipecah"], r["total"]],
@@ -1728,7 +1915,7 @@ def build_payload(parsed_dir: str):
             # Unify common exact variants (e.g. SLTA/SEDERAJAT vs SLTA SEDERAJAT vs SMA/SEDERAJAT)
             if qn_key in ("SLTA/SEDERAJAT", "SLTA SEDERAJAT", "SMA/SEDERAJAT", "SLTA / SEDERAJAT"):
                 qn_key = "SLTA/SMA SEDERAJAT"
-            if qn_key in seen_norm:
+            if qn_key == GURU_QUAL or qn_key in seen_norm:
                 continue
             seen_norm.add(qn_key)
             prodi_seats_all[qn_key] += r["total"]
@@ -1748,8 +1935,8 @@ def build_payload(parsed_dir: str):
     grand_total = sum(r["total"] for r in all_rows)
     payload = {
         "meta": {
-            "updatedAt": "2026-11-30",
-            "updatedLabel": "30 November 2026",
+            "updatedAt": "2026-12-02",
+            "updatedLabel": "2 Desember 2026",
             "nationalTargetTotal": 154052,
             "nationalTotalAgencies": 24,
             "nationalPolicyRef": "Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026 dan KepmenPANRB No. 674 Tahun 2026",

@@ -282,7 +282,7 @@
       m.capturedAgenciesNumeric +
       " dari " +
       m.nationalTotalAgencies +
-      " instansi pusat sudah ada rincian angka (13 lengkap, 1 SK Kemenkeu, 1 Info STR Kemenkes, 9 menunggu).";
+      " instansi pusat sudah ada rincian angka (15 lengkap, 1 SK Kemenkeu, 1 Info STR Kemenkes, 7 menunggu).";
 
     $("stat-umum").textContent = fmt.format(m.totals.umum);
     $("stat-papua").textContent = fmt.format(m.totals.papua);
@@ -310,7 +310,8 @@
   var DEFAULT_PROFILE = { q: "statistik", jalur: "disabilitas", lokasi: "Pusat (Jakarta)" };
   var FLAG_TEXT = {
     lokasi: "Lokasi dikelompokkan otomatis dari nama unit; cek di SSCASN.",
-    kualifikasi: "Daftar prodi diambil dari baris lain untuk jabatan yang sama karena selnya kosong di tabel; cek di SSCASN."
+    kualifikasi: "Daftar prodi diambil dari baris lain untuk jabatan yang sama karena selnya kosong di tabel; cek di SSCASN.",
+    sertifikat: "Lampiran tidak merinci prodi untuk guru; syaratnya sertifikat pendidik yang linier dengan mata pelajaran. Cek di SSCASN."
   };
 
   function storeGet(key, fallback) {
@@ -677,6 +678,13 @@
   /* Detail Drawer / Modal */
   /* Dokumen PDF sumber per instansi (berkas ada di folder dokumen/) */
   var DOCS = {
+    "kemendukbangga": [
+      {"f": "kemendukbangga-pengumuman.pdf", "l": "Pengumuman seleksi CPNS Kemendukbangga/BKKBN (7608/KP.02.02/B4/2026)", "mb": 1.0},
+      {"f": "kemendukbangga-lampiran-1-kualifikasi.pdf", "l": "Lampiran I: formasi jabatan dan kualifikasi pendidikan (28 hal.)", "mb": 0.4},
+      {"f": "kemendukbangga-lampiran-2-rincian.pdf", "l": "Lampiran II: rincian formasi (4 hal.)", "mb": 0.1},
+      {"f": "kemendukbangga-lampiran-3-deskripsi.pdf", "l": "Lampiran III: deskripsi tugas dan rentang penghasilan (2 hal.)", "mb": 0.2}
+    ],
+    "kemendikdasmen": [{"f": "kemendikdasmen-pengumuman-dan-rincian.pdf", "l": "Pengumuman 26289/B/MDM.A/KP.01.01/2026 dan rincian kebutuhan (157 hal., berkas bertanda draft)", "mb": 1.3}],
     "bgn": [{"f": "bgn-pengumuman.pdf", "l": "Pengumuman seleksi CPNS BGN (167 hal.)", "mb": 1.9}],
     "bps": [
       {"f": "bps-pengumuman.pdf", "l": "Pengumuman seleksi CPNS BPS (B-2/02000/KP.100/2026)", "mb": 0.8},
@@ -911,7 +919,7 @@
         qs[r.q].join("; "),
         ag.skbType || "",
         ag.minIpkLabel || "",
-        (r.f || []).map(function (k) { return k === "lokasi" ? "lokasi perkiraan" : "kualifikasi dari baris lain"; }).join("; ")
+        (r.f || []).map(function (k) { return k === "lokasi" ? "lokasi perkiraan" : k === "sertifikat" ? "prodi tidak dirinci (sertifikat pendidik)" : "kualifikasi dari baris lain"; }).join("; ")
       ].map(csvCell).join(","));
     }
 
@@ -939,7 +947,7 @@
 
     $("chart-agency-sub").textContent = exKh
       ? "Menampilkan 13 instansi selain Kemenhut (total 26.232 kursi). Klik batang untuk menyaring tabel."
-      : "Menampilkan 14 instansi yang sudah memiliki data angka (total 96.232 kursi). Klik batang untuk menyaring tabel.";
+      : "Menampilkan 16 instansi yang sudah memiliki data angka (total 100.468 kursi). Klik batang untuk menyaring tabel.";
 
     $("chart-agencies").innerHTML = agList.map(function (a, idx) {
       var pct = Math.max(1.5, (a.totalFormasi / maxAg) * 100);
