@@ -9,7 +9,7 @@ web
 ## Users
 
 - **Primary**: Calon pelamar CPNS 2026 di Indonesia lintas semua jenjang pendidikan (SLTA/SMK, D-III, D-IV/S-1, Profesi, S-2, S-3), semua program studi, dan seluruh jalur kebutuhan (Umum, Cum Laude, Penyandang Disabilitas, Putra/i Papua) yang perlu menyaring dan membandingkan formasi pada 24 instansi pusat sebelum menentukan satu pilihan pendaftaran di portal SSCASN.
-- **Focused workflow**: Pelamar dengan kriteria spesifik (contoh profil bawaan: S-1 Statistika, Penyandang Disabilitas, Pusat Jakarta) yang menyimpan daftar pendek kandidat di browser dan menggunakan ulang profil filter antar kunjungan.
+- **Shortlist workflow**: Pelamar yang menyimpan daftar pendek kandidat (Favorit) dan kombinasi filter pilihan mereka sendiri di penyimpanan lokal browser antar kunjungan.
 
 ## Product Purpose
 

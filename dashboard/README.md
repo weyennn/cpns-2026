@@ -6,7 +6,7 @@ Dashboard statis (HTML, CSS, JavaScript murni tanpa build step) untuk mencari, m
 
 - Cari dan saring formasi per kata kunci, instansi, jenjang, jalur kebutuhan, wilayah, **provinsi**, IPK, dan skema SKB; ekspor CSV.
 - **Favorit**: tombol bintang di tiap baris, lalu tombol "Favorit (n)" untuk melihat daftarnya. Disimpan di browser (`localStorage`), tanpa akun, dan tidak dikirim ke mana pun.
-- **Profil saya**: "Simpan filter ini sebagai profil" lalu "Terapkan profil". Bawaannya Statistik, Disabilitas, Pusat (Jakarta).
+- **Filter tersimpan**: "Simpan Filter" lalu "Terapkan Tersimpan" untuk memakai ulang kombinasi filter milik pengguna di browser (`localStorage`).
 - **Perlu dicek**: penanda pada baris yang lokasinya diperkirakan dari nama unit atau kualifikasinya diambil dari baris lain (saat ini KKP dan BPS); alasannya tampil di rincian.
 - **Tenggat penting**: hitung mundur dari jadwal BKN (`meta.deadlines` di dataset).
 - Rincian per baris menautkan PDF sumber resmi dari folder `dokumen/`.

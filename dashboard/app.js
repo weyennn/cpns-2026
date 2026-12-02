@@ -388,9 +388,8 @@
       });
   }
 
-  /* Favorit dan profil: disimpan di browser (localStorage), tanpa akun */
+  /* Favorit dan filter tersimpan: disimpan di browser (localStorage), tanpa akun */
   var STORE = { favs: "cpns2026.favs", profile: "cpns2026.profile" };
-  var DEFAULT_PROFILE = { q: "statistik", jalur: "disabilitas", lokasi: "Pusat (Jakarta)" };
   var FLAG_TEXT = {
     lokasi: "Lokasi dikelompokkan otomatis dari nama unit; cek di SSCASN.",
     kualifikasi: "Daftar prodi diambil dari baris lain untuk jabatan yang sama karena selnya kosong di tabel; cek di SSCASN.",
@@ -503,13 +502,19 @@
 
   function updateProfileNote(msg) {
     var el = $("profile-note");
-    if (!el) return;
+    var applyBtn = $("btn-profile-apply");
     var saved = storeGet(STORE.profile, null);
-    el.textContent = msg || (saved ? "Profil tersimpan: " + profileText(saved) : "Profil bawaan: " + profileText(DEFAULT_PROFILE));
+    if (applyBtn) applyBtn.disabled = !saved;
+    if (!el) return;
+    el.textContent = msg || (saved ? "Filter tersimpan: " + profileText(saved) : "Belum ada filter tersimpan.");
   }
 
   function applyProfile() {
-    var p = storeGet(STORE.profile, DEFAULT_PROFILE);
+    var p = storeGet(STORE.profile, null);
+    if (!p) {
+      updateProfileNote("Belum ada filter tersimpan. Atur filter dulu lalu klik Simpan Filter.");
+      return;
+    }
     var f = defaultFilters();
     Object.keys(p).forEach(function (k) {
       if (k in f && k !== "sort") f[k] = p[k];
@@ -525,7 +530,7 @@
     var f = state.filters;
     var p = { q: f.q.trim(), agency: f.agency, jenjang: f.jenjang, jalur: f.jalur, lokasi: f.lokasi, prov: f.prov, skb: f.skb, ipk: f.ipk };
     var ok = storeSet(STORE.profile, p);
-    updateProfileNote(ok ? "Profil disimpan: " + profileText(p) : "Gagal menyimpan: browser memblokir penyimpanan lokal.");
+    updateProfileNote(ok ? "Filter tersimpan: " + profileText(p) : "Gagal menyimpan: browser memblokir penyimpanan lokal.");
   }
 
   function setFilterControls() {
@@ -1308,12 +1313,6 @@
     $("btn-reset").addEventListener("click", resetAllFilters);
     if ($("btn-home-finder")) {
       $("btn-home-finder").addEventListener("click", jumpToFinder);
-    }
-    if ($("btn-home-profile")) {
-      $("btn-home-profile").addEventListener("click", function () {
-        applyProfile();
-        jumpToFinder();
-      });
     }
     document.querySelectorAll("[data-jump-jalur]").forEach(function (btn) {
       btn.addEventListener("click", function () {
