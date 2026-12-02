@@ -10,6 +10,7 @@ import glob
 import gzip
 import html
 import json
+import unicodedata
 import os
 import re
 from collections import Counter, defaultdict
@@ -1436,7 +1437,27 @@ AGENCIES_META = [
     },
     {"id": "kementan", "name": "Kementerian Pertanian", "shortName": "Kementan", "status": "menunggu", "statusLabel": "Pengumuman terbit, rincian belum ada", "officialUrl": "https://casn.pertanian.go.id", "dataNotes": "Pengumuman resmi B-3728/KP.110/A2/11/2026 terbit 29 Nov 2026, tetapi PDF hanya menunjuk rincian jabatan dan formasi ke casn.pertanian.go.id. Belum ada angka per jabatan yang bisa dihitung."},
     {"id": "kemenimipas", "name": "Kementerian Imigrasi dan Pemasyarakatan", "shortName": "Kemenimipas", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://kemenimipas.go.id", "dataNotes": "Menunggu rilis pengumuman resmi CPNS 2026."},
-    {"id": "kemenlu", "name": "Kementerian Luar Negeri", "shortName": "Kemenlu", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://e-casn.kemlu.go.id", "dataNotes": "Menunggu rilis pengumuman resmi CPNS 2026."},
+    {
+        "id": "kemenlu",
+        "name": "Kementerian Luar Negeri",
+        "shortName": "Kemenlu",
+        "status": "lengkap",
+        "statusLabel": "Pengumuman Lengkap",
+        "docNumber": "PENGUMUMAN/00006/KP/11/2026/03 (28 Nov 2026)",
+        "minIpk": 2.8,
+        "minIpkLabel": "2,80 (semua jenis kebutuhan)",
+        "maxAge": "18-35 tahun",
+        "skbType": "CAT BKN 50% + SKB tambahan 50%",
+        "skbCategory": "campuran",
+        "skbDetails": "SKB bobot 60%: Tes Substansi Jabatan CAT BKN 50%, Tes Kemampuan Bahasa Asing 40% (Diplomat, Penata Kanselerai, Pranata Informasi Diplomatik), Tes Esai dan Wawancara Substansi 10%; pemeriksaan kesehatan sistem gugur. SKD bobot 40%. Ambang SKD Umum: TWK 65, TIU 80, TKP 166.",
+        "salaryLabel": "Lihat Lampiran (gaji pokok + tunjangan jabatan + tunjangan kinerja)",
+        "salaryMin": None,
+        "salaryMax": None,
+        "bond": "Mengundurkan diri setelah lulus akhir atau mendapat NI CPNS: tidak boleh melamar ASN 2 tahun anggaran berikutnya.",
+        "specialRules": "Sertifikat bahasa Inggris wajib (TOEFL PBT 550 Umum, 500 Papua, 475 jabatan lain; Diplomat bahasa asing lain juga wajib sertifikat bahasa Mandarin/Rusia/Arab/Prancis). Papua: akta/surat keterangan lahir plus surat kepala desa/suku. Kampus/prodi terakreditasi pada saat lulus.",
+        "officialUrl": "https://e-casn.kemlu.go.id",
+        "dataNotes": "Total 285 formasi (273 Umum, 6 Putra/Putri Papua, 6 Disabilitas) dalam 14 jabatan dan 22 baris kualifikasi, semuanya di unit organisasi pusat (Jakarta). PDF berupa pindaian, dibaca lewat OCR Doclingo; total dan subtotal per jabatan cocok dengan tabel resmi. Daftar unit penempatan bisa terpotong di batas halaman OCR, cek di pengumuman/SSCASN. Jadwal: pendaftaran 27 Nov-21 Des 2026.",
+    },
     {"id": "kemenpora", "name": "Kementerian Pemuda dan Olahraga", "shortName": "Kemenpora", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://www.kemenpora.go.id", "dataNotes": "Menunggu rilis pengumuman resmi CPNS 2026 (mengalokasikan juga jalur Olahragawan Berprestasi)."},
     {"id": "bin", "name": "Badan Intelijen Negara", "shortName": "BIN", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://www.bin.go.id", "dataNotes": "Menunggu rilis pengumuman resmi CPNS 2026."},
 ]
@@ -1802,6 +1823,101 @@ def parse_kemendikdasmen(parsed_dir):
     return rows
 
 
+def parse_kemenlu(parsed_dir):
+    """Kemenlu: Pengumuman 00006/KP/11/2026/03 (28 Nov 2026), PDF pindaian (26 hlm.).
+
+    OCR lewat Doclingo (parsed/Kemenlu/document.json); tabel 0-5 (hlm. 2-7) memuat kebutuhan:
+    No | Jabatan/Kualifikasi | Umum | Papua | Disabilitas | Jumlah | Unit Penempatan.
+    Dicek terhadap baris Total resmi (273 Umum + 6 Papua + 6 Disabilitas = 285) dan subtotal jabatan.
+    Sel Unit Penempatan terpotong di batas halaman; potongan dirangkai ke baris sebelumnya.
+    """
+    with open(os.path.join(parsed_dir, "Kemenlu/document.json"), encoding="utf-8") as f:
+        doc = json.load(f)
+    names = [
+        "Sekretariat Jenderal", "Direktorat Jenderal Asia Pasifik dan Afrika",
+        "Direktorat Jenderal Amerika dan Eropa", "Direktorat Jenderal Kerja Sama ASEAN",
+        "Direktorat Jenderal Kerja Sama Multilateral", "Direktorat Jenderal Hukum dan Perjanjian Internasional",
+        "Direktorat Jenderal Hubungan Ekonomi dan Kerja Sama Pembangunan",
+        "Direktorat Jenderal Informasi dan Diplomasi Publik", "Direktorat Jenderal Protokol dan Konsuler",
+        "Inspektorat Jenderal", "Badan Strategi Kebijakan Luar Negeri",
+    ]
+    ocr_fix = [(r"\b[lI]{1,2}[mn]u\b", "Ilmu"), (r"\bIImu\b", "Ilmu"), (r"\blimu\b", "Ilmu")]
+
+    jabs, quals_rows, total_row = [], [], None
+    cur_jab = None
+    for t in doc["tables"][:6]:
+        for r in t["data"]["grid"][2:]:
+            c = [clean_ws(x["text"]) for x in r]
+            no = c[0]
+            if no == "Total":
+                total_row = c
+                continue
+            if re.fullmatch(r"\(\d+\)", no):
+                cur_jab = {"no": no, "jabatan": c[1], "jumlah": int(c[5])}
+                jabs.append(cur_jab)
+                if c[6] and quals_rows:
+                    quals_rows[-1]["unit_text"] += " " + c[6]
+                continue
+            if re.fullmatch(r"\(\d+\.\d+\)", no):
+                quals_rows.append({
+                    "jabatan": cur_jab["jabatan"], "no": no, "qual": c[1],
+                    "umum": int(c[2]), "papua": int(c[3]), "dis": int(c[4]), "jumlah": int(c[5]),
+                    "unit_text": c[6],
+                })
+            elif not no and c[6] and quals_rows:
+                quals_rows[-1]["unit_text"] += " " + c[6]
+    # potongan unit di awal sel yang melanjutkan baris sebelumnya
+    for i in range(1, len(quals_rows)):
+        ut = quals_rows[i]["unit_text"]
+        m = re.match(r"^(Konsuler|Negeri|Diplomasi Publik)\b\s*", ut)
+        if m:
+            quals_rows[i - 1]["unit_text"] += " " + m.group(1)
+            quals_rows[i]["unit_text"] = ut[m.end():]
+        m = re.match(r"^([2-9]|1\d)\.\s*(Inspektorat Jenderal)\s*", quals_rows[i]["unit_text"])
+        if m:
+            quals_rows[i - 1]["unit_text"] += " " + m.group(2)
+            quals_rows[i]["unit_text"] = quals_rows[i]["unit_text"][m.end():]
+    assert total_row and (int(total_row[2]), int(total_row[3]), int(total_row[4]), int(total_row[5])) == (273, 6, 6, 285), total_row
+    for j in jabs:
+        s = sum(q["jumlah"] for q in quals_rows if q["jabatan"] == j["jabatan"])
+        assert s == j["jumlah"], (j, s)
+    assert all(q["umum"] + q["papua"] + q["dis"] == q["jumlah"] for q in quals_rows)
+    assert sum(q["jumlah"] for q in quals_rows) == 285
+
+    rows = []
+    for q in quals_rows:
+        txt = q["qual"]
+        for rx, rep in ocr_fix:
+            txt = re.sub(rx, rep, txt)
+        txt = re.sub(r"(Bahasa Inggris)\s+(S-1)", r"\1/ \2", txt)
+        quals = normalize_qual_list(txt)
+        assert quals, q
+        ut = q["unit_text"]
+        units = [n for n in names if re.search(re.escape(n).replace(r"\ ", r"\s+"), ut)]
+        if not units:
+            units = ["Unit organisasi Kemenlu (lihat pengumuman bagian I)"]
+        jab = unicodedata.normalize("NFKD", q["jabatan"]).encode("ascii", "ignore").decode()
+        rows.append({
+            "agencyId": "kemenlu",
+            "jabatan": jab,
+            "unit": " | ".join(units),
+            "lokasiGroup": "Pusat (Jakarta)",
+            "quals": quals,
+            "jenjang": infer_jenjang(quals),
+            "umum": q["umum"],
+            "cumlaude": 0,
+            "disabilitas": q["dis"],
+            "papua": q["papua"],
+            "belumDipecah": 0,
+            "total": q["jumlah"],
+            "salaryMin": None,
+            "salaryMax": None,
+            "notes": "Unit penempatan dibaca dari OCR PDF pindaian; daftar bisa terpotong di batas halaman.",
+            "flags": ["lokasi"],
+        })
+    return rows
+
+
 def build_payload(parsed_dir: str):
     parsers = [
         parse_kemenhut,
@@ -1820,6 +1936,7 @@ def build_payload(parsed_dir: str):
         parse_bps,
         parse_kemendukbangga,
         parse_kemendikdasmen,
+        parse_kemenlu,
     ]
     all_rows = []
     for fn in parsers:
@@ -1935,8 +2052,8 @@ def build_payload(parsed_dir: str):
     grand_total = sum(r["total"] for r in all_rows)
     payload = {
         "meta": {
-            "updatedAt": "2026-12-02",
-            "updatedLabel": "2 Desember 2026",
+            "updatedAt": "2026-12-03",
+            "updatedLabel": "3 Desember 2026",
             "nationalTargetTotal": 154052,
             "nationalTotalAgencies": 24,
             "nationalPolicyRef": "Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026 dan KepmenPANRB No. 674 Tahun 2026",

@@ -50,7 +50,7 @@ Pencari formasi CPNS 2026 lintas instansi yang dibangun langsung dari ekstraksi 
 
 ## Evidence on Hand
 
-- `dashboard/data/cpns2026.json`: dataset terverifikasi per 2 Desember 2026 berisi 8.234 rincian penempatan, 100.468 formasi, 16 instansi dengan rincian angka (15 lengkap, 1 SK sementara, 1 Info STR, 7 menunggu), dan 1.546 `qualSets`.
+- `dashboard/data/cpns2026.json`: dataset terverifikasi per 3 Desember 2026 berisi 8.256 rincian penempatan, 100.753 formasi, 17 instansi dengan rincian angka (16 lengkap, 1 SK sementara, 1 Info STR, 6 menunggu), dan 1.566 `qualSets`.
 - `dashboard/dokumen/`: 30 berkas PDF sumber resmi pengumuman instansi dan surat BKN/KemenPANRB yang ditautkan di rincian dan kartu instansi.
 - `dashboard/scripts/build_data.py`: skrip pembangun dataset dari folder `../parsed/` dengan assertion rekonsiliasi angka total tiap instansi.
 

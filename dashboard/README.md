@@ -16,7 +16,7 @@ Dashboard statis (HTML, CSS, JavaScript murni tanpa build step) untuk mencari, m
 - `index.html` - halaman utama dashboard
 - `styles.css` - tata letak responsif, mode terang dan mode gelap
 - `app.js` - logika pencarian, filter, favorit dan profil, grafik interaktif, rincian prodi, dan ekspor CSV
-- `data/cpns2026.json` - dataset terverifikasi hasil ekstraksi pengumuman resmi (8.234 rincian, 100.468 formasi dari 16 instansi yang sudah terbit angka per 2 Des 2026 + pantauan 24 instansi pusat)
+- `data/cpns2026.json` - dataset terverifikasi hasil ekstraksi pengumuman resmi (8.256 rincian, 100.753 formasi dari 17 instansi yang sudah terbit angka per 3 Des 2026 + pantauan 24 instansi pusat)
 - `netlify.toml` - konfigurasi publish statis dan header keamanan/cache untuk Netlify
 - `scripts/build_data.py` - skrip Python untuk membangun ulang `data/cpns2026.json` saat dokumen pengumuman instansi baru ditambahkan ke `../parsed/`
 - `DESIGN.md` - arah desain, palet terverifikasi WCAG AA, dan alasan keputusan antarmuka

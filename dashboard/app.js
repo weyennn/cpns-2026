@@ -779,6 +779,7 @@
       {"f": "kemendukbangga-lampiran-3-deskripsi.pdf", "l": "Lampiran III: deskripsi tugas dan rentang penghasilan (2 hal.)", "mb": 0.2}
     ],
     "kemendikdasmen": [{"f": "kemendikdasmen-pengumuman-dan-rincian.pdf", "l": "Pengumuman 26289/B/MDM.A/KP.01.01/2026 dan rincian kebutuhan (157 hal., berkas bertanda draft)", "mb": 1.3}],
+    "kemenlu": [{"f": "kemenlu-pengumuman.pdf", "l": "Pengumuman PENGUMUMAN/00006/KP/11/2026/03 beserta lampiran (26 hal., hasil pindaian)", "mb": 2.0}],
     "bgn": [{"f": "bgn-pengumuman.pdf", "l": "Pengumuman seleksi CPNS BGN (167 hal.)", "mb": 1.9}],
     "bps": [
       {"f": "bps-pengumuman.pdf", "l": "Pengumuman seleksi CPNS BPS (B-2/02000/KP.100/2026)", "mb": 0.8},
