@@ -65,13 +65,23 @@
   /* Theme & Mobile Menu */
   function initTheme() {
     var btn = $("theme-toggle");
+    var qBtn = $("quick-theme-toggle");
+    var metaTheme = document.querySelector('meta[name="theme-color"]');
     function syncBtn() {
       var isDark = document.documentElement.getAttribute("data-theme") === "dark";
-      btn.setAttribute("aria-pressed", String(isDark));
-      btn.textContent = isDark ? "Mode Terang" : "Mode Gelap";
+      if (btn) {
+        btn.setAttribute("aria-pressed", String(isDark));
+        btn.textContent = isDark ? "Aktifkan Mode Terang" : "Aktifkan Mode Gelap";
+      }
+      if (qBtn) {
+        qBtn.setAttribute("aria-pressed", String(isDark));
+        qBtn.textContent = isDark ? "Terang" : "Gelap";
+      }
+      if (metaTheme) {
+        metaTheme.setAttribute("content", isDark ? "#121311" : "#F1F3EF");
+      }
     }
-    syncBtn();
-    btn.addEventListener("click", function () {
+    function toggleTheme() {
       var isDark = document.documentElement.getAttribute("data-theme") === "dark";
       if (isDark) {
         document.documentElement.removeAttribute("data-theme");
@@ -81,30 +91,46 @@
         try { localStorage.setItem("cpns2026-theme", "dark"); } catch (e) {}
       }
       syncBtn();
-    });
+    }
+    syncBtn();
+    if (btn) btn.addEventListener("click", toggleTheme);
+    if (qBtn) qBtn.addEventListener("click", toggleTheme);
   }
 
   function initMobileMenu() {
     var toggle = $("menu-toggle");
+    var closeBtn = $("drawer-close");
     var side = $("sidebar");
     var scrim = $("scrim");
     function setOpen(open) {
-      toggle.setAttribute("aria-expanded", String(open));
-      toggle.textContent = open ? "Tutup" : "Menu";
-      side.classList.toggle("is-open", open);
-      scrim.hidden = !open;
+      if (toggle) {
+        toggle.setAttribute("aria-expanded", String(open));
+        toggle.textContent = open ? "Tutup" : "Menu";
+      }
+      if (side) side.classList.toggle("is-open", open);
+      if (scrim) scrim.hidden = !open;
     }
-    toggle.addEventListener("click", function () {
-      setOpen(!side.classList.contains("is-open"));
-    });
-    scrim.addEventListener("click", function () { setOpen(false); });
-    side.querySelectorAll("a").forEach(function (link) {
-      link.addEventListener("click", function () { setOpen(false); });
-    });
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && side.classList.contains("is-open")) {
+    if (toggle) {
+      toggle.addEventListener("click", function () {
+        setOpen(!side.classList.contains("is-open"));
+      });
+    }
+    if (closeBtn) {
+      closeBtn.addEventListener("click", function () {
         setOpen(false);
-        toggle.focus();
+        if (toggle) toggle.focus();
+      });
+    }
+    if (scrim) scrim.addEventListener("click", function () { setOpen(false); });
+    if (side) {
+      side.querySelectorAll("a").forEach(function (link) {
+        link.addEventListener("click", function () { setOpen(false); });
+      });
+    }
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && side && side.classList.contains("is-open")) {
+        setOpen(false);
+        if (toggle) toggle.focus();
       }
     });
   }
@@ -134,16 +160,23 @@
       document.querySelectorAll(".page-section").forEach(function (sec) {
         sec.hidden = PAGES[page].ids.indexOf(sec.id) === -1;
       });
-      document.querySelectorAll(".side-nav a").forEach(function (a) {
+      document.querySelectorAll(".side-nav a, .top-nav a").forEach(function (a) {
         if (a.getAttribute("data-nav") === page) a.setAttribute("aria-current", "page");
         else a.removeAttribute("aria-current");
       });
       $("topbar-title").textContent = PAGES[page].title;
       document.title = PAGES[page].title + " | Peta Formasi CPNS 2026";
-      window.scrollTo(0, 0);
+      if (PAGES[id] || (PAGES[page] && PAGES[page].ids[0] === id)) {
+        window.scrollTo({ top: 0, behavior: "auto" });
+        if (typeof requestAnimationFrame === "function") {
+          requestAnimationFrame(function () { window.scrollTo({ top: 0, behavior: "auto" }); });
+        }
+      }
     }
     var target = document.getElementById(id);
-    if (target && !PAGES[id] && id !== page) target.scrollIntoView();
+    if (target && !PAGES[id] && PAGES[page].ids[0] !== id && id !== page) {
+      target.scrollIntoView({ behavior: "auto" });
+    }
   }
 
   function routeTo(id) {
@@ -169,15 +202,33 @@
     var months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
     var now = new Date();
     var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    box.innerHTML = list.map(function (d) {
+    var foundActive = false;
+    box.innerHTML = list.map(function (d, idx) {
       var p = d.date.split("-");
       var dt = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
       var days = Math.round((dt - today) / 86400000);
       var left = days > 0 ? fmt.format(days) + " hari lagi" : (days === 0 ? "Hari ini" : "Sudah lewat");
-      var cls = days < 0 ? "is-past" : (days <= 7 ? "is-soon" : "");
-      return '<li class="' + cls + '"><span class="dl-label">' + esc(d.label) + '</span>' +
-        '<span class="dl-date num">' + dt.getDate() + " " + months[dt.getMonth()] + " " + dt.getFullYear() + '</span>' +
-        '<span class="dl-left num">' + left + '</span></li>';
+      var cls = ["course-node"];
+      if (idx === list.length - 1) cls.push("cp-finish");
+      if (days < 0) {
+        cls.push("is-past");
+      } else {
+        if (!foundActive) {
+          cls.push("is-active");
+          foundActive = true;
+        }
+        if (days <= 7) cls.push("is-soon");
+      }
+      return '<li class="' + cls.join(" ") + '">' +
+        '<div class="cp-rail">' +
+          '<span class="cp-badge num">' + (idx + 1) + '</span>' +
+          '<span class="dl-left num">' + left + '</span>' +
+        '</div>' +
+        '<div class="course-card">' +
+          '<span class="dl-label">' + esc(d.label) + '</span>' +
+          '<span class="dl-date num">' + dt.getDate() + " " + months[dt.getMonth()] + " " + dt.getFullYear() + '</span>' +
+        '</div>' +
+      '</li>';
     }).join("");
   }
 
@@ -188,7 +239,7 @@
     var d = state.data, m = d.meta, ags = d.agencies;
     var groups = [
       { key: "lengkap", label: "Pengumuman lengkap", color: "var(--st-ok)", n: 0 },
-      { key: "menunggu", label: "Menunggu pengumuman", color: "var(--st-wait)", n: 0 },
+      { key: "menunggu", label: "Menunggu pengumuman", color: "var(--st-wait-fill)", n: 0 },
       { key: "lain", label: "Sebagian / SK / info awal", color: "var(--st-other)", n: 0 }
     ];
     ags.forEach(function (a) {
@@ -202,6 +253,34 @@
     $("ov-pct").textContent = ((m.capturedTotal / m.nationalTargetTotal) * 100).toFixed(1).replace(".", ",") + "%";
     $("set-agencies").textContent = fmt.format(total);
     $("set-rows").textContent = fmt.format(d.formations.length);
+    if ($("set-updated")) $("set-updated").textContent = m.updatedLabel;
+    if ($("sec-finder-desc")) {
+      $("sec-finder-desc").textContent =
+        "Saring " + fmt.format(d.formations.length) + " rincian penempatan dari " + m.capturedAgenciesNumeric +
+        " instansi berangka berdasarkan jurusan, jenjang, instansi, jalur kebutuhan, wilayah, provinsi, batas IPK, dan skema SKB.";
+    }
+
+    var withDataCount = ags.filter(function (a) { return a.totalFormasi > 0; }).length;
+    var exKhCount = ags.filter(function (a) { return a.totalFormasi > 0 && a.id !== "kemenhut"; }).length;
+    if ($("scope-all")) $("scope-all").textContent = "Semua (" + withDataCount + " Instansi)";
+    if ($("scope-ex-kh")) $("scope-ex-kh").textContent = "Tanpa Kemenhut (" + exKhCount + " Instansi)";
+
+    var catCount = ags.filter(function (a) { return a.totalFormasi > 0 && a.skbCategory === "cat_saja"; }).length;
+    var tambCount = ags.filter(function (a) { return a.totalFormasi > 0 && (a.skbCategory === "tambahan" || a.skbCategory === "campuran"); }).length;
+    document.querySelectorAll("[data-compare-skb]").forEach(function (btn) {
+      var k = btn.getAttribute("data-compare-skb");
+      if (k === "all") btn.textContent = "Semua (" + withDataCount + " Instansi)";
+      else if (k === "cat_saja") btn.textContent = "SKB CAT Saja (" + catCount + ")";
+      else if (k === "tambahan") btn.textContent = "Ada SKB Tambahan (" + tambCount + ")";
+    });
+
+    document.querySelectorAll("[data-tracker-filter]").forEach(function (btn) {
+      var k = btn.getAttribute("data-tracker-filter");
+      if (k === "all") btn.textContent = "Semua (" + total + ")";
+      else if (k === "lengkap") btn.textContent = "Lengkap (" + groups[0].n + ")";
+      else if (k === "parsial") btn.textContent = "Parsial / Info (" + groups[2].n + ")";
+      else if (k === "menunggu") btn.textContent = "Menunggu (" + groups[1].n + ")";
+    });
 
     $("ov-donut").innerHTML = groups.map(function (g) {
       return '<span style="width:' + ((g.n / total) * 100).toFixed(2) + '%;background:' + g.color + '"></span>';
@@ -264,14 +343,18 @@
         $("state-loading").hidden = true;
         $("state-error").hidden = false;
         $("error-message").textContent =
-          "Tidak dapat memuat data/cpns2026.json (" + err.message + "). Jalankan lewat server web lokal atau Netlify, lalu tekan Muat Ulang Data.";
+          "Tidak dapat memuat data/cpns2026.json (" + err.message + "). Buka halaman melalui server web lokal atau Cloudflare Worker, lalu tekan Muat Ulang Data.";
       });
   }
 
   function hydrateMasthead() {
     var m = state.data.meta;
+    var ags = state.data.agencies;
     var pct = Math.min(100, (m.capturedTotal / m.nationalTargetTotal) * 100);
-    $("ledger-date").textContent = "Per " + m.updatedLabel;
+    var nLen = ags.filter(function (a) { return a.status === "lengkap"; }).length;
+    var nWait = ags.filter(function (a) { return a.status === "menunggu"; }).length;
+    var nPart = ags.length - nLen - nWait;
+    $("ledger-date").textContent = m.updatedLabel;
     $("stat-captured").textContent = fmt.format(m.capturedTotal);
     $("stat-target").textContent = fmt.format(m.nationalTargetTotal);
     $("national-progress-fill").style.width = pct.toFixed(1) + "%";
@@ -282,7 +365,7 @@
       m.capturedAgenciesNumeric +
       " dari " +
       m.nationalTotalAgencies +
-      " instansi pusat sudah ada rincian angka (15 lengkap, 1 SK Kemenkeu, 1 Info STR Kemenkes, 7 menunggu).";
+      " instansi pusat berangka (" + nLen + " lengkap, " + nPart + " parsial/SK, " + nWait + " menunggu).";
 
     $("stat-umum").textContent = fmt.format(m.totals.umum);
     $("stat-papua").textContent = fmt.format(m.totals.papua);
@@ -354,10 +437,16 @@
     if (changed) storeSet(STORE.favs, state.favs);
   }
 
+  function starSvg(on) {
+    return '<svg viewBox="0 0 20 20" width="16" height="16" fill="' + (on ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M10 2.5l2.3 4.7 5.2.8-3.8 3.6.9 5.2L10 14.3l-4.6 2.5.9-5.2-3.8-3.6 5.2-.8z"/>' +
+    '</svg>';
+  }
+
   function starBtn(idx, r) {
     var on = !!state.favs[favKey(r)];
     return '<button type="button" class="btn-star' + (on ? " is-on" : "") + '" data-fav-idx="' + idx + '" aria-pressed="' + on + '" aria-label="' +
-      (on ? "Hapus dari favorit" : "Simpan ke favorit") + '" title="' + (on ? "Hapus dari favorit" : "Simpan ke favorit") + '">' + (on ? "\u2605" : "\u2606") + "</button>";
+      (on ? "Hapus dari favorit" : "Simpan ke favorit") + '" title="' + (on ? "Hapus dari favorit" : "Simpan ke favorit") + '">' + starSvg(on) + "</button>";
   }
 
   function checkBadge(r) {
@@ -384,7 +473,7 @@
       el.setAttribute("aria-pressed", String(on));
       el.setAttribute("aria-label", on ? "Hapus dari favorit" : "Simpan ke favorit");
       el.title = on ? "Hapus dari favorit" : "Simpan ke favorit";
-      el.textContent = on ? "\u2605" : "\u2606";
+      el.innerHTML = starSvg(on);
     });
   }
 
@@ -630,8 +719,8 @@
       var quals = qs[r.q];
       var qPreview = quals.slice(0, 4).join("; ") + (quals.length > 4 ? " (+" + (quals.length - 4) + " prodi lainnya)" : "");
       var lvTags = r.lv.map(function (lv) { return '<span class="tag">' + esc(lv) + '</span>'; }).join("");
-      var skbBadge = ag.skbCategory === "cat_saja" ? '<span class="tag tag-teal">SKB CAT Saja</span>' : "";
-      var unsplitBadge = r.c[4] > 0 ? '<span class="tag tag-accent">SK Belum Dipecah</span>' : "";
+      var skbBadge = ag.skbCategory === "cat_saja" ? '<span class="tag tag-ok">SKB CAT Saja</span>' : "";
+      var unsplitBadge = r.c[4] > 0 ? '<span class="tag tag-partial">SK Belum Dipecah</span>' : "";
       var checkB = checkBadge(r);
 
       var focusSeat = r.c[5];
@@ -818,8 +907,9 @@
   function docList(agId) {
     var list = DOCS[agId];
     if (!list || !list.length) return "";
+    var extSvg = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3L7 9"/></svg>';
     return '<ul class="doc-list">' + list.map(function (d) {
-      return '<li><a href="dokumen/' + encodeURI(d.f) + '" target="_blank" rel="noopener noreferrer">' + esc(d.l) + '</a><span>PDF, ' + String(d.mb).replace(".", ",") + ' MB</span></li>';
+      return '<li><a href="dokumen/' + encodeURI(d.f) + '" target="_blank" rel="noopener noreferrer">' + esc(d.l) + ' ' + extSvg + '</a><span>PDF, ' + String(d.mb).replace(".", ",") + ' MB</span></li>';
     }).join("") + '</ul>';
   }
 
@@ -944,14 +1034,21 @@
       .filter(function (a) { return a.totalFormasi > 0 && (!exKh || a.id !== "kemenhut"); })
       .sort(function (a, b) { return b.totalFormasi - a.totalFormasi; });
     var maxAg = agList.length ? agList[0].totalFormasi : 1;
+    var sumAg = agList.reduce(function (acc, a) { return acc + a.totalFormasi; }, 0);
+    var khObj = state.agencyMap["kemenhut"];
+    if ($("chart-scale-note") && khObj && state.data.meta.capturedTotal > 0) {
+      var khPct = ((khObj.totalFormasi / state.data.meta.capturedTotal) * 100).toFixed(1).replace(".", ",");
+      $("chart-scale-note").textContent =
+        "Skala Kemenhut (" + fmt.format(khObj.totalFormasi) + " kursi) mendominasi " + khPct + "% data saat ini. Keluarkan Kemenhut untuk membandingkan instansi lain secara proporsional.";
+    }
 
     $("chart-agency-sub").textContent = exKh
-      ? "Menampilkan 13 instansi selain Kemenhut (total 26.232 kursi). Klik batang untuk menyaring tabel."
-      : "Menampilkan 16 instansi yang sudah memiliki data angka (total 100.468 kursi). Klik batang untuk menyaring tabel.";
+      ? "Menampilkan " + agList.length + " instansi selain Kemenhut (total " + fmt.format(sumAg) + " kursi). Klik batang untuk menyaring tabel."
+      : "Menampilkan " + agList.length + " instansi yang sudah memiliki data angka (total " + fmt.format(sumAg) + " kursi). Klik batang untuk menyaring tabel.";
 
     $("chart-agencies").innerHTML = agList.map(function (a, idx) {
       var pct = Math.max(1.5, (a.totalFormasi / maxAg) * 100);
-      var cls = idx === 0 ? "bar-fill bar-fill-accent" : (a.status === "sk_sementara" ? "bar-fill bar-fill-teal" : "bar-fill");
+      var cls = idx === 0 ? "bar-fill bar-fill-accent" : (a.status === "sk_sementara" ? "bar-fill bar-fill-partial" : "bar-fill");
       var sub = a.status === "sk_sementara" ? "SK Penetapan (belum pengumuman)" : a.skbType;
       return (
         '<button type="button" class="bar-row" data-chart-agency="' + esc(a.id) + '" role="listitem">' +
@@ -1012,7 +1109,7 @@
     var maxB = items.length ? items[0].val : 1;
     $("chart-breakdown").innerHTML = items.map(function (it, idx) {
       var pct = Math.max(1.5, (it.val / maxB) * 100);
-      var cls = idx === 0 ? "bar-fill bar-fill-teal" : "bar-fill";
+      var cls = idx === 0 ? "bar-fill bar-fill-accent" : "bar-fill";
       return (
         '<button type="button" class="bar-row" data-chart-dim-type="' + esc(it.actionType) + '" data-chart-dim-val="' + esc(it.actionVal) + '" role="listitem">' +
           '<span class="bar-label">' + esc(it.label) + '<span class="bar-meta">' + esc(it.meta) + '</span></span>' +
@@ -1053,8 +1150,8 @@
 
     $("compare-tbody").innerHTML = list.map(function (a) {
       var skbTag = a.skbCategory === "cat_saja"
-        ? '<span class="tag tag-teal">' + esc(a.skbType) + '</span>'
-        : (a.skbCategory === "belum_rilis" ? '<span class="tag tag-accent">' + esc(a.skbType) + '</span>' : '<span class="tag">' + esc(a.skbType) + '</span>');
+        ? '<span class="tag tag-ok">' + esc(a.skbType) + '</span>'
+        : (a.skbCategory === "belum_rilis" ? '<span class="tag tag-partial">' + esc(a.skbType) + '</span>' : '<span class="tag">' + esc(a.skbType) + '</span>');
       return (
         '<tr>' +
           '<td><span class="cell-agency">' + esc(a.shortName) + '</span><span class="cell-sub">' + esc(a.statusLabel) + '</span><span class="cell-sub"><a href="' + esc(a.officialUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(a.officialUrl.replace(/^https?:\/\//, "")) + '</a></span></td>' +
@@ -1070,8 +1167,8 @@
 
     $("compare-cards").innerHTML = list.map(function (a) {
       var skbTag = a.skbCategory === "cat_saja"
-        ? '<span class="tag tag-teal">' + esc(a.skbType) + '</span>'
-        : '<span class="tag">' + esc(a.skbType) + '</span>';
+        ? '<span class="tag tag-ok">' + esc(a.skbType) + '</span>'
+        : (a.skbCategory === "belum_rilis" ? '<span class="tag tag-partial">' + esc(a.skbType) + '</span>' : '<span class="tag">' + esc(a.skbType) + '</span>');
       return (
         '<article class="m-card">' +
           '<div class="m-card-top">' +
@@ -1124,7 +1221,7 @@
     });
 
     $("tracker-grid").innerHTML = list.map(function (a) {
-      var badgeCls = a.status === "lengkap" ? "tag tag-teal" : (a.status === "menunggu" ? "tag" : "tag tag-accent");
+      var badgeCls = a.status === "lengkap" ? "tag tag-ok" : (a.status === "menunggu" ? "tag tag-wait" : "tag tag-partial");
       var seatsTxt = a.totalFormasi > 0 ? fmt.format(a.totalFormasi) + " formasi" : "Belum rilis";
       var filterBtn = a.totalFormasi > 0
         ? '<button type="button" class="btn btn-outline btn-compact" data-tracker-agency="' + esc(a.id) + '">Lihat Formasi</button>'
@@ -1209,6 +1306,25 @@
     });
 
     $("btn-reset").addEventListener("click", resetAllFilters);
+    if ($("btn-home-finder")) {
+      $("btn-home-finder").addEventListener("click", jumpToFinder);
+    }
+    if ($("btn-home-profile")) {
+      $("btn-home-profile").addEventListener("click", function () {
+        applyProfile();
+        jumpToFinder();
+      });
+    }
+    document.querySelectorAll("[data-jump-jalur]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        resetAllFilters();
+        var j = btn.getAttribute("data-jump-jalur");
+        state.filters.jalur = j;
+        $("f-jalur").value = j;
+        applyFilters();
+        jumpToFinder();
+      });
+    });
     $("btn-profile-apply").addEventListener("click", applyProfile);
     $("btn-profile-save").addEventListener("click", saveProfile);
     $("btn-favs-toggle").addEventListener("click", function () {

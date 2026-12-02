@@ -3,13 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Peta Formasi CPNS 2026 | Eksplorasi &amp; Analisis Data Instansi Pusat</title>
-  <meta name="description" content="Dashboard publik untuk mencari, menyaring, dan membandingkan rincian formasi, kualifikasi pendidikan, syarat IPK, skema SKB, dan status rilis 24 instansi pusat CPNS 2026.">
-  <meta name="theme-color" content="#FFFFFF">
+  <title>Peta Formasi CPNS 2026 | Pencari Formasi &amp; Syarat Instansi Pusat</title>
+  <meta name="description" content="Alat kerja pencari formasi CPNS 2026 untuk menelusuri rincian penempatan, kualifikasi prodi, batas IPK, skema SKB, dan status rilis 24 instansi pusat.">
+  <meta name="theme-color" content="#F1F3EF">
   <link rel="icon" href="data:,">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script>
     (function () {
@@ -23,465 +20,564 @@
   </script>
 </head>
 <body id="top">
-  <a class="skip-link" href="#cari-formasi">Lewati ke pencarian formasi</a>
+  <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
 
   <div class="app-shell">
-  <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
-    <a class="brand" href="#ringkasan"><span class="brand-top">Peta Formasi</span><span class="brand-sub">CPNS 2026</span></a>
-    <nav class="side-nav">
-      <a href="#ringkasan" data-nav="ringkasan"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Ringkasan</span></a>
-      <a href="#cari-formasi" data-nav="cari-formasi"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Cari Formasi</span></a>
-      <a href="#analisis" data-nav="analisis"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Analitik</span></a>
-      <a href="#perbandingan" data-nav="instansi"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5l8-2 8 2v16M9 9h2M13 9h2M9 13h2M13 13h2M10 21v-4h4v4"/></svg><span>Instansi &amp; Jadwal</span></a>
-      <a href="#pengaturan" data-nav="pengaturan"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span>Pengaturan</span></a>
-    </nav>
-    <p class="side-foot">Data per 2 Desember 2026. Bukan situs resmi pemerintah.</p>
-  </aside>
-  <div class="scrim" id="scrim" hidden></div>
+    <header class="site-header" role="banner">
+      <div class="header-inner">
+        <div class="header-top">
+          <button type="button" id="menu-toggle" class="btn btn-outline btn-compact mobile-only" aria-expanded="false" aria-controls="sidebar">Menu</button>
 
-  <div class="app-main">
-    <header class="topbar" role="banner">
-      <button type="button" id="menu-toggle" class="btn btn-outline btn-compact mobile-only" aria-expanded="false" aria-controls="sidebar">Menu</button>
-      <p class="topbar-title" id="topbar-title">Ringkasan</p>
-      <form class="topbar-search" id="topbar-search" role="search">
-        <svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input type="search" id="topbar-q" placeholder="Cari program studi atau jabatan..." aria-label="Cari formasi" autocomplete="off">
-      </form>
-      <a class="btn btn-primary btn-compact topbar-cta" href="https://sscasn.bkn.go.id" target="_blank" rel="noopener noreferrer">Buka SSCASN</a>
+          <a class="brand" href="#ringkasan">
+            <svg class="brand-mark" viewBox="0 0 28 28" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 6l6.5-2.5L17.5 6 24 3.5v18.5l-6.5 2.5-7-2.5L4 24.5V6z"/>
+              <path d="M10.5 3.5V22M17.5 6v18.5"/>
+              <circle cx="14" cy="13" r="2.2"/>
+            </svg>
+            <span class="brand-text">
+              <span class="brand-top">Peta Formasi</span>
+              <span class="brand-sub">CPNS 2026</span>
+            </span>
+          </a>
+
+          <nav class="top-nav" aria-label="Navigasi utama">
+            <a href="#ringkasan" data-nav="ringkasan">Ringkasan</a>
+            <a href="#cari-formasi" data-nav="cari-formasi">Cari Formasi</a>
+            <a href="#analisis" data-nav="analisis">Analitik</a>
+            <a href="#perbandingan" data-nav="instansi">Instansi &amp; Jadwal</a>
+            <a href="#pengaturan" data-nav="pengaturan">Pengaturan</a>
+          </nav>
+
+          <div class="header-actions">
+            <form class="topbar-search" id="topbar-search" role="search">
+              <svg class="ico" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <circle cx="9" cy="9" r="6"/>
+                <path d="M13.5 13.5L17.5 17.5"/>
+              </svg>
+              <input type="search" id="topbar-q" placeholder="Cari prodi atau jabatan..." aria-label="Cari formasi cepat" autocomplete="off">
+            </form>
+            <button type="button" id="quick-theme-toggle" class="btn btn-outline btn-compact theme-btn" aria-pressed="false" aria-label="Ubah tema terang atau gelap">Gelap</button>
+            <a class="btn btn-primary btn-compact topbar-cta" href="https://sscasn.bkn.go.id" target="_blank" rel="noopener noreferrer">Buka SSCASN</a>
+          </div>
+        </div>
+        <p class="topbar-title sr-only" id="topbar-title">Ringkasan</p>
+      </div>
     </header>
 
-
-  <main id="main-content">
-    <section class="masthead page-section" id="ringkasan" data-page="ringkasan" aria-labelledby="masthead-title">
-      <div class="container">
-        <div class="masthead-copy">
-          <h1 id="masthead-title">Peta Formasi CPNS 2026</h1>
-          <p class="lead">Cari formasi, bandingkan syarat antar instansi, dan pantau status rilis 24 instansi pusat. Data per 2 Desember 2026.</p>
-        </div>
-
-        <dl class="figures" id="stat-row" aria-label="Angka utama">
-          <div><dt>Instansi pusat</dt><dd class="num" id="ov-agencies">-</dd></div>
-          <div><dt>Rincian penempatan</dt><dd class="num" id="ov-rows">-</dd></div>
-          <div><dt>Pengumuman lengkap</dt><dd class="num" id="ov-complete">-</dd></div>
-          <div><dt>Dari target nasional</dt><dd class="num" id="ov-pct">-</dd></div>
-        </dl>
-
-        <div class="overview-grid">
-          <article class="status-card" aria-labelledby="ov-status-title">
-            <h2 id="ov-status-title">Ringkasan Status</h2>
-            <div class="status-body">
-              <div class="status-bar" id="ov-donut" role="img" aria-label="Proporsi status rilis instansi"></div>
-              <ul class="status-legend" id="ov-legend"></ul>
-            </div>
-            <a class="link-more" href="#status-jadwal">Lihat status 24 instansi</a>
-          </article>
-
-          <aside class="ledger-panel" aria-label="Rekap data nasional terhimpun">
-            <div class="ledger-head">
-              <h2 class="ledger-title">Rekap Terhimpun vs Target Nasional</h2>
-              <span class="ledger-date" id="ledger-date">Per 30 Nov 2026</span>
-            </div>
-
-            <div class="ledger-hero-metric">
-              <div class="ledger-big-row">
-                <strong class="num-display" id="stat-captured">-</strong>
-                <span class="ledger-denom">dari <span class="num" id="stat-target">154.052</span> formasi nasional</span>
-              </div>
-              <div class="progress-track" role="progressbar" aria-label="Proporsi formasi terdata terhadap target nasional" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="national-progress-bar">
-                <div class="progress-fill" id="national-progress-fill" style="width: 0%"></div>
-              </div>
-              <p class="ledger-sub" id="stat-agency-coverage">Memuat ringkasan instansi...</p>
-            </div>
-
-            <dl class="ledger-dl">
-              <div class="ledger-row"><dt>Kebutuhan Umum</dt><dd class="num" id="stat-umum">-</dd></div>
-              <div class="ledger-row"><dt>Putra/i Papua</dt><dd class="num" id="stat-papua">-</dd></div>
-              <div class="ledger-row"><dt>Penyandang Disabilitas</dt><dd class="num" id="stat-disabilitas">-</dd></div>
-              <div class="ledger-row"><dt>Lulusan Terbaik (Cum Laude)</dt><dd class="num" id="stat-cumlaude">-</dd></div>
-              <div class="ledger-row"><dt>Belum Dipecah (SK Kemenkeu)</dt><dd class="num" id="stat-unsplit">-</dd></div>
-              <div class="ledger-row ledger-row-accent"><dt>Pendaftaran SSCASN</dt><dd class="num">27 Nov - 21 Des 2026</dd></div>
-            </dl>
-          </aside>
-        </div>
-
-        <section class="deadlines" aria-labelledby="dl-title">
-          <h2 id="dl-title">Tenggat Penting</h2>
-          <ul class="deadline-list" id="deadline-list"></ul>
-          <p class="deadline-note">Dari jadwal Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026. Jadwal tiap instansi bisa bergeser; cek pengumuman instansi.</p>
-        </section>
+    <aside class="nav-drawer" id="sidebar" aria-label="Menu navigasi mobile">
+      <div class="drawer-head">
+        <span class="drawer-title">Peta Formasi CPNS 2026</span>
+        <button type="button" id="drawer-close" class="btn btn-outline btn-compact" aria-label="Tutup menu navigasi">Tutup</button>
       </div>
-    </section>
+      <nav class="side-nav" aria-label="Navigasi halaman">
+        <a href="#ringkasan" data-nav="ringkasan">Ringkasan</a>
+        <a href="#cari-formasi" data-nav="cari-formasi">Cari Formasi</a>
+        <a href="#analisis" data-nav="analisis">Analitik</a>
+        <a href="#perbandingan" data-nav="instansi">Instansi &amp; Jadwal</a>
+        <a href="#pengaturan" data-nav="pengaturan">Pengaturan</a>
+      </nav>
+      <div class="drawer-actions">
+        <a class="btn btn-primary" href="https://sscasn.bkn.go.id" target="_blank" rel="noopener noreferrer">Buka Portal SSCASN</a>
+        <p class="side-foot">Data per 2 Desember 2026. Alat bantu independen, bukan situs resmi pemerintah.</p>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim" hidden></div>
 
-    <!-- SECTION: FORMATION FINDER -->
-    <section id="cari-formasi" class="section page-section" data-page="cari-formasi" hidden aria-labelledby="sec-finder-title">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 id="sec-finder-title">Cari Formasi</h2>
-            <p class="section-desc">Saring 8.234 rincian penempatan berdasarkan jurusan, jenjang, instansi, jalur kebutuhan, wilayah, provinsi, IPK, dan tipe SKB.</p>
+    <main id="main-content" class="app-main">
+      <!-- SECTION: RINGKASAN -->
+      <section class="page-section masthead-section" id="ringkasan" data-page="ringkasan" aria-labelledby="masthead-title">
+        <div class="container">
+          <div class="carto-masthead">
+            <svg class="topo-motif" viewBox="0 0 460 220" fill="none" aria-hidden="true">
+              <path d="M90 -10C135 28 195 22 245 55C295 88 300 155 370 185C415 204 448 202 475 190" stroke="currentColor" stroke-width="1.2"/>
+              <path d="M135 -10C178 24 225 14 272 44C320 75 325 134 392 162C428 177 454 174 475 166" stroke="currentColor" stroke-width="1.1"/>
+              <path d="M180 -10C218 20 262 12 302 39C345 68 352 118 415 140C442 150 460 148 475 142" stroke="currentColor" stroke-width="1"/>
+              <path d="M235 -10C268 18 304 14 338 38C374 64 384 102 440 120C454 125 466 123 475 119" stroke="currentColor" stroke-width="1"/>
+              <path d="M40 205C110 175 170 188 228 222" stroke="currentColor" stroke-width="1"/>
+              <path d="M20 225C95 194 152 206 198 232" stroke="currentColor" stroke-width="0.9"/>
+            </svg>
+
+            <div class="masthead-grid">
+              <div class="masthead-intro">
+                <h1 id="masthead-title">Peta Formasi CPNS 2026</h1>
+                <p class="lead">Telusuri 8.234 rincian penempatan lintas 24 instansi pusat, bandingkan batas IPK dan skema SKB berdampingan, lalu verifikasi berkas PDF resmi sebelum mengunci satu pilihan di SSCASN.</p>
+                <div class="masthead-actions">
+                  <button type="button" id="btn-home-finder" class="btn btn-primary">Buka Pencari Formasi</button>
+                  <button type="button" id="btn-home-profile" class="btn btn-outline">Pakai Profil Bawaan</button>
+                  <a class="link-inline" href="#status-jadwal">Cek status 24 instansi</a>
+                </div>
+                <p class="masthead-meta">Data terhimpun per <span id="ledger-date">2 Desember 2026</span>. Acuan Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026.</p>
+              </div>
+
+              <div class="coverage-card" aria-label="Cakupan data nasional terhimpun">
+                <div class="coverage-head">
+                  <span class="coverage-label">Formasi Terdata vs Target Nasional</span>
+                  <span class="coverage-pct num" id="ov-pct">-</span>
+                </div>
+                <div class="coverage-main">
+                  <strong class="num-display" id="stat-captured">-</strong>
+                  <span class="coverage-denom">dari <span class="num" id="stat-target">154.052</span> kursi pusat</span>
+                </div>
+                <div class="progress-track" role="progressbar" aria-label="Proporsi formasi terdata terhadap target nasional" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="national-progress-bar">
+                  <div class="progress-fill" id="national-progress-fill" style="width: 0%"></div>
+                </div>
+                <p class="ledger-sub" id="stat-agency-coverage">Memuat ringkasan instansi...</p>
+                <dl class="coverage-inline-stats">
+                  <div><dt>Instansi pusat</dt><dd class="num" id="ov-agencies">-</dd></div>
+                  <div><dt>Rincian baris</dt><dd class="num" id="ov-rows">-</dd></div>
+                  <div><dt>Rilis lengkap</dt><dd class="num" id="ov-complete">-</dd></div>
+                </dl>
+              </div>
+            </div>
+          </div>
+
+          <section class="course-panel" aria-labelledby="dl-title">
+            <div class="course-head">
+              <div>
+                <h2 id="dl-title">Lintasan Tenggat Seleksi BKN</h2>
+                <p class="course-sub">Titik kontrol jadwal nasional dari Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026.</p>
+              </div>
+              <a class="link-inline" href="#status-jadwal">Lihat 10 tahap lengkap</a>
+            </div>
+            <ol class="course-track" id="deadline-list"></ol>
+            <p class="deadline-note">Jadwal tiap instansi dapat bergeser mengikuti pengumuman masing-masing panitia seleksi.</p>
+          </section>
+
+          <div class="overview-grid">
+            <article class="sheet-card" aria-labelledby="ov-status-title">
+              <div class="sheet-head">
+                <h2 id="ov-status-title">Legenda Status 24 Instansi Pusat</h2>
+                <a class="link-inline" href="#status-jadwal">Lihat 24 instansi</a>
+              </div>
+              <div class="status-body">
+                <div class="status-bar" id="ov-donut" role="img" aria-label="Proporsi status rilis instansi"></div>
+                <ul class="status-legend" id="ov-legend"></ul>
+              </div>
+            </article>
+
+            <aside class="sheet-card" aria-label="Pecahan kuota menurut jalur kebutuhan">
+              <div class="sheet-head">
+                <h2>Pecahan Jalur Kebutuhan</h2>
+                <span class="sheet-meta">Klik jalur untuk saring</span>
+              </div>
+              <dl class="ledger-dl">
+                <div class="ledger-row">
+                  <dt><button type="button" class="ledger-jump" data-jump-jalur="umum">Kebutuhan Umum</button></dt>
+                  <dd class="num" id="stat-umum">-</dd>
+                </div>
+                <div class="ledger-row">
+                  <dt><button type="button" class="ledger-jump" data-jump-jalur="papua">Putra/i Papua</button></dt>
+                  <dd class="num" id="stat-papua">-</dd>
+                </div>
+                <div class="ledger-row">
+                  <dt><button type="button" class="ledger-jump" data-jump-jalur="disabilitas">Penyandang Disabilitas</button></dt>
+                  <dd class="num" id="stat-disabilitas">-</dd>
+                </div>
+                <div class="ledger-row">
+                  <dt><button type="button" class="ledger-jump" data-jump-jalur="cumlaude">Lulusan Terbaik (Cum Laude)</button></dt>
+                  <dd class="num" id="stat-cumlaude">-</dd>
+                </div>
+                <div class="ledger-row">
+                  <dt><button type="button" class="ledger-jump" data-jump-jalur="belumDipecah">Belum Dipecah (SK Kemenkeu)</button></dt>
+                  <dd class="num" id="stat-unsplit">-</dd>
+                </div>
+                <div class="ledger-row ledger-row-accent">
+                  <dt>Pendaftaran SSCASN</dt>
+                  <dd class="num">27 Nov - 21 Des 2026</dd>
+                </div>
+              </dl>
+            </aside>
           </div>
         </div>
+      </section>
 
-        <div class="quick-bar" aria-label="Pencarian cepat program studi populer">
-          <span class="quick-label">Cepat cari prodi:</span>
-          <div class="quick-chips" id="quick-prodi-chips">
-            <button type="button" class="chip-btn" data-query="Hukum">Hukum</button>
-            <button type="button" class="chip-btn" data-query="Akuntansi">Akuntansi</button>
-            <button type="button" class="chip-btn" data-query="Informatika">Informatika</button>
-            <button type="button" class="chip-btn" data-query="Manajemen">Manajemen</button>
-            <button type="button" class="chip-btn" data-query="Ekonomi">Ekonomi</button>
-            <button type="button" class="chip-btn" data-query="Statistika">Statistika</button>
-            <button type="button" class="chip-btn" data-query="SLTA">SLTA / SMA</button>
-            <button type="button" class="chip-btn" data-query="Keperawatan">Keperawatan</button>
-            <button type="button" class="chip-btn" data-query="Psikologi">Psikologi</button>
-            <button type="button" class="chip-btn" data-query="Kehutanan">Kehutanan</button>
+      <!-- SECTION: CARI FORMASI -->
+      <section id="cari-formasi" class="section page-section" data-page="cari-formasi" hidden aria-labelledby="sec-finder-title">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <h2 id="sec-finder-title">Cari Formasi</h2>
+              <p class="section-desc" id="sec-finder-desc">Saring 8.234 rincian penempatan berdasarkan jurusan, jenjang, instansi, jalur kebutuhan, wilayah, provinsi, batas IPK, dan skema SKB.</p>
+            </div>
+          </div>
+
+          <div class="filter-deck">
+            <div class="deck-shortcuts">
+              <div class="quick-bar" aria-label="Pencarian cepat program studi populer">
+                <span class="quick-label">Cepat cari prodi:</span>
+                <div class="quick-chips" id="quick-prodi-chips">
+                  <button type="button" class="chip-btn" data-query="Hukum">Hukum</button>
+                  <button type="button" class="chip-btn" data-query="Akuntansi">Akuntansi</button>
+                  <button type="button" class="chip-btn" data-query="Informatika">Informatika</button>
+                  <button type="button" class="chip-btn" data-query="Manajemen">Manajemen</button>
+                  <button type="button" class="chip-btn" data-query="Ekonomi">Ekonomi</button>
+                  <button type="button" class="chip-btn" data-query="Statistika">Statistika</button>
+                  <button type="button" class="chip-btn" data-query="SLTA">SLTA / SMA</button>
+                  <button type="button" class="chip-btn" data-query="Keperawatan">Keperawatan</button>
+                  <button type="button" class="chip-btn" data-query="Psikologi">Psikologi</button>
+                  <button type="button" class="chip-btn" data-query="Kehutanan">Kehutanan</button>
+                </div>
+              </div>
+
+              <div class="profile-bar" aria-label="Profil saya dan daftar favorit">
+                <span class="quick-label">Profil &amp; Favorit:</span>
+                <div class="profile-controls">
+                  <button type="button" class="btn btn-outline btn-compact" id="btn-profile-apply">Terapkan Profil</button>
+                  <button type="button" class="btn btn-outline btn-compact" id="btn-profile-save">Simpan Filter</button>
+                  <button type="button" class="btn btn-outline btn-compact" id="btn-favs-toggle" aria-pressed="false">Favorit (0)</button>
+                </div>
+                <span class="profile-note" id="profile-note" aria-live="polite"></span>
+              </div>
+            </div>
+
+            <form id="filter-form" class="filter-workbench" role="search" aria-label="Filter formasi CPNS 2026">
+              <div class="field field-wide">
+                <label for="f-query">Kata Kunci (Prodi, Jabatan, atau Unit Kerja)</label>
+                <input type="search" id="f-query" name="q" placeholder="Contoh: S-1 Akuntansi, Statistika, Hukum, Jakarta..." autocomplete="off">
+              </div>
+
+              <div class="field">
+                <label for="f-agency">Instansi</label>
+                <select id="f-agency" name="agency">
+                  <option value="all">Semua Instansi (16 terdata)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="f-jenjang">Jenjang Pendidikan</label>
+                <select id="f-jenjang" name="jenjang">
+                  <option value="all">Semua Jenjang</option>
+                  <option value="SLTA/SMK">SLTA / SMK / Sederajat</option>
+                  <option value="D-III">D-III</option>
+                  <option value="D-IV/S-1">D-IV / S-1</option>
+                  <option value="Profesi">Profesi</option>
+                  <option value="S-2">S-2</option>
+                  <option value="S-3">S-3</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="f-jalur">Jalur Kebutuhan</label>
+                <select id="f-jalur" name="jalur">
+                  <option value="all">Semua Jalur</option>
+                  <option value="umum">Umum</option>
+                  <option value="cumlaude">Cum Laude (Lulusan Terbaik)</option>
+                  <option value="disabilitas">Penyandang Disabilitas</option>
+                  <option value="papua">Putra/i Papua</option>
+                  <option value="belumDipecah">Belum Dipecah (SK Kemenkeu)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="f-lokasi">Wilayah Penempatan</label>
+                <select id="f-lokasi" name="lokasi">
+                  <option value="all">Semua Wilayah</option>
+                  <option value="Pusat (Jakarta)">Pusat (Jakarta)</option>
+                  <option value="Daerah / Regional">Daerah / Regional / UPT</option>
+                  <option value="Pusat & Daerah">Pusat &amp; Daerah (Nasional)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="f-prov">Provinsi</label>
+                <select id="f-prov" name="prov">
+                  <option value="all">Semua Provinsi</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="f-skb">Skema SKB Instansi</label>
+                <select id="f-skb" name="skb">
+                  <option value="all">Semua Skema SKB</option>
+                  <option value="cat_saja">SKB CAT Saja (Kemenkum, Kemenkop, BGN)</option>
+                  <option value="campuran">CAT / Tambahan Jabatan Tertentu (Kemenhut)</option>
+                  <option value="tambahan">Ada SKB Tambahan</option>
+                  <option value="belum_rilis">Menunggu Pengumuman (Kemenkeu)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="f-ipk">Batas IPK Minimal Instansi</label>
+                <select id="f-ipk" name="ipk">
+                  <option value="all">Semua Batas IPK</option>
+                  <option value="2.75">IPK minimal &lt;= 2,75 (termasuk tanpa IPK)</option>
+                  <option value="3.00">IPK minimal &lt;= 3,00</option>
+                  <option value="none">Tanpa IPK / Jalur SLTA / Belum Rilis</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="f-sort">Urutkan Hasil</label>
+                <select id="f-sort" name="sort">
+                  <option value="total_desc">Kuota Terbanyak</option>
+                  <option value="agency_asc">Nama Instansi (A-Z)</option>
+                  <option value="jabatan_asc">Nama Jabatan (A-Z)</option>
+                  <option value="salary_desc">Penghasilan Maks Tertinggi</option>
+                </select>
+              </div>
+
+              <div class="filter-actions">
+                <button type="button" id="btn-reset" class="btn btn-outline">Reset Filter</button>
+                <button type="button" id="btn-export-csv" class="btn btn-primary">Unduh CSV</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="result-meta-bar" aria-live="polite">
+            <div class="result-summary" id="result-summary">Memuat data formasi...</div>
+            <div class="result-per-page">
+              <label for="f-page-size">Baris per halaman</label>
+              <select id="f-page-size">
+                <option value="25" selected>25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="active-filters" class="active-filters" hidden></div>
+
+          <!-- Explicit UI States (Loading skeleton, Error, Empty) -->
+          <div id="state-loading" class="state-box state-loading" role="status" aria-live="polite">
+            <div class="state-loading-head">
+              <h3>Memuat data formasi CPNS 2026</h3>
+              <p>Membaca rincian formasi dari instansi pusat yang sudah terbit.</p>
+            </div>
+            <div class="skeleton-table" aria-hidden="true">
+              <div class="skeleton-row"><span></span><span></span><span></span></div>
+              <div class="skeleton-row"><span></span><span></span><span></span></div>
+              <div class="skeleton-row"><span></span><span></span><span></span></div>
+              <div class="skeleton-row"><span></span><span></span><span></span></div>
+            </div>
+          </div>
+
+          <div id="state-error" class="state-box state-error" role="alert" hidden>
+            <h3>Gagal memuat dataset formasi</h3>
+            <p id="error-message">Berkas data/cpns2026.json tidak dapat diakses. Pastikan halaman dibuka melalui server web, bukan berkas lokal langsung.</p>
+            <button type="button" id="btn-retry" class="btn btn-primary">Muat Ulang Data</button>
+          </div>
+
+          <div id="state-empty" class="state-box" hidden>
+            <h3>Tidak ada formasi yang cocok dengan filter saat ini</h3>
+            <p>Coba periksa variasi ejaan program studi (misalnya "Statistika" vs "Statistik", atau "Informatika" vs "Ilmu Komputer"), longgarkan jalur kebutuhan atau provinsi, atau reset seluruh filter.</p>
+            <button type="button" id="btn-empty-reset" class="btn btn-primary">Reset Semua Filter</button>
+          </div>
+
+          <div id="results-container" hidden>
+            <div class="table-wrap desktop-table">
+              <table class="data-table" id="formations-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Instansi</th>
+                    <th scope="col">Jabatan &amp; Unit Penempatan</th>
+                    <th scope="col">Jenjang &amp; Kualifikasi Pendidikan</th>
+                    <th scope="col" class="col-num">Kuota</th>
+                    <th scope="col" class="col-act">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="formations-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="mobile-cards" id="formations-cards" aria-label="Daftar formasi versi mobile"></div>
+
+            <nav class="pagination" id="pagination-bar" aria-label="Navigasi halaman hasil">
+              <button type="button" id="page-prev" class="btn btn-outline">Sebelumnya</button>
+              <span class="page-info num" id="page-info">Halaman 1 dari 1</span>
+              <button type="button" id="page-next" class="btn btn-outline">Berikutnya</button>
+            </nav>
           </div>
         </div>
+      </section>
 
-        <div class="profile-bar" aria-label="Profil saya dan daftar favorit">
-          <span class="quick-label">Profil saya:</span>
-          <button type="button" class="chip-btn" id="btn-profile-apply">Terapkan profil</button>
-          <button type="button" class="chip-btn" id="btn-profile-save">Simpan filter ini sebagai profil</button>
-          <button type="button" class="chip-btn" id="btn-favs-toggle" aria-pressed="false">Favorit (0)</button>
-          <span class="profile-note" id="profile-note" aria-live="polite"></span>
-        </div>
-
-        <form id="filter-form" class="filter-workbench" role="search" aria-label="Filter formasi CPNS 2026">
-          <div class="field field-wide">
-            <label for="f-query">Kata Kunci (Prodi, Jabatan, atau Unit Kerja)</label>
-            <input type="search" id="f-query" name="q" placeholder="Contoh: S-1 Akuntansi, Statistika, Hukum, Pranata Komputer, Jakarta..." autocomplete="off">
+      <!-- SECTION: ANALITIK -->
+      <section id="analisis" class="section page-section" data-page="analisis" hidden aria-labelledby="sec-charts-title">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <h2 id="sec-charts-title">Analitik Sebaran Formasi</h2>
+              <p class="section-desc">Bandingkan proporsi kursi antar instansi, jenjang pendidikan, jalur kebutuhan, dan program studi yang paling sering diminta.</p>
+            </div>
           </div>
 
-          <div class="field">
-            <label for="f-agency">Instansi</label>
-            <select id="f-agency" name="agency">
-              <option value="all">Semua Instansi (12 terdata)</option>
-            </select>
+          <div class="chart-toolbar">
+            <span class="toolbar-note" id="chart-scale-note">Skala Kemenhut (70.000 kursi) mendominasi sekitar 70% data saat ini. Keluarkan Kemenhut untuk membaca perbandingan instansi lain secara proporsional.</span>
+            <div class="segmented" role="group" aria-label="Pengaturan cakupan Kemenhut pada grafik">
+              <button type="button" class="seg-btn is-active" id="scope-all" aria-pressed="true">Semua (16 Instansi)</button>
+              <button type="button" class="seg-btn" id="scope-ex-kh" aria-pressed="false">Tanpa Kemenhut (15 Instansi)</button>
+            </div>
           </div>
 
-          <div class="field">
-            <label for="f-jenjang">Jenjang Pendidikan</label>
-            <select id="f-jenjang" name="jenjang">
-              <option value="all">Semua Jenjang</option>
-              <option value="SLTA/SMK">SLTA / SMK / Sederajat</option>
-              <option value="D-III">D-III</option>
-              <option value="D-IV/S-1">D-IV / S-1</option>
-              <option value="Profesi">Profesi</option>
-              <option value="S-2">S-2</option>
-              <option value="S-3">S-3</option>
-            </select>
-          </div>
+          <div class="analytics-grid">
+            <article class="chart-panel chart-panel-wide">
+              <div class="chart-head">
+                <h3>Instansi mana yang membuka formasi terbanyak saat ini?</h3>
+                <p class="chart-sub" id="chart-agency-sub">Klik salah satu batang instansi untuk langsung menyaring tabel Cari Formasi.</p>
+              </div>
+              <div id="chart-agencies" class="bar-chart" role="list"></div>
+            </article>
 
-          <div class="field">
-            <label for="f-jalur">Jalur Kebutuhan</label>
-            <select id="f-jalur" name="jalur">
-              <option value="all">Semua Jalur</option>
-              <option value="umum">Umum</option>
-              <option value="cumlaude">Cum Laude (Lulusan Terbaik)</option>
-              <option value="disabilitas">Penyandang Disabilitas</option>
-              <option value="papua">Putra/i Papua</option>
-              <option value="belumDipecah">Belum Dipecah (SK Kemenkeu)</option>
-            </select>
-          </div>
+            <article class="chart-panel">
+              <div class="chart-head chart-head-split">
+                <div>
+                  <h3 id="chart-breakdown-title">Bagaimana sebaran formasi menurut jenjang pendidikan?</h3>
+                  <p class="chart-sub" id="chart-breakdown-sub">Satu lowongan yang menerima beberapa jenjang dihitung pada tiap jenjang yang sesuai.</p>
+                </div>
+                <div class="segmented segmented-sm" role="group" aria-label="Pilih dimensi rincian">
+                  <button type="button" class="seg-btn is-active" id="dim-jenjang" aria-pressed="true">Jenjang</button>
+                  <button type="button" class="seg-btn" id="dim-jalur" aria-pressed="false">Jalur</button>
+                  <button type="button" class="seg-btn" id="dim-lokasi" aria-pressed="false">Wilayah</button>
+                </div>
+              </div>
+              <div id="chart-breakdown" class="bar-chart" role="list"></div>
+            </article>
 
-          <div class="field">
-            <label for="f-lokasi">Wilayah Penempatan</label>
-            <select id="f-lokasi" name="lokasi">
-              <option value="all">Semua Wilayah</option>
-              <option value="Pusat (Jakarta)">Pusat (Jakarta)</option>
-              <option value="Daerah / Regional">Daerah / Regional / UPT</option>
-              <option value="Pusat & Daerah">Pusat &amp; Daerah (Nasional)</option>
-            </select>
-          </div>
-
-          <div class="field">
-            <label for="f-prov">Provinsi</label>
-            <select id="f-prov" name="prov">
-              <option value="all">Semua Provinsi</option>
-            </select>
-          </div>
-
-          <div class="field">
-            <label for="f-skb">Skema SKB Instansi</label>
-            <select id="f-skb" name="skb">
-              <option value="all">Semua Skema SKB</option>
-              <option value="cat_saja">SKB CAT Saja (Kemenkum, Kemenkop, BGN)</option>
-              <option value="campuran">CAT / Tambahan Jabatan Tertentu (Kemenhut)</option>
-              <option value="tambahan">Ada SKB Tambahan</option>
-              <option value="belum_rilis">Menunggu Pengumuman (Kemenkeu)</option>
-            </select>
-          </div>
-
-          <div class="field">
-            <label for="f-ipk">Batas IPK Minimal Instansi</label>
-            <select id="f-ipk" name="ipk">
-              <option value="all">Semua Batas IPK</option>
-              <option value="2.75">IPK minimal &lt;= 2,75 (termasuk tanpa IPK)</option>
-              <option value="3.00">IPK minimal &lt;= 3,00</option>
-              <option value="none">Tanpa IPK / Jalur SLTA / Belum Rilis</option>
-            </select>
-          </div>
-
-          <div class="field">
-            <label for="f-sort">Urutkan Hasil</label>
-            <select id="f-sort" name="sort">
-              <option value="total_desc">Kuota Terbanyak</option>
-              <option value="agency_asc">Nama Instansi (A-Z)</option>
-              <option value="jabatan_asc">Nama Jabatan (A-Z)</option>
-              <option value="salary_desc">Penghasilan Maks Tertinggi</option>
-            </select>
-          </div>
-
-          <div class="filter-actions">
-            <button type="button" id="btn-reset" class="btn btn-outline">Reset Filter</button>
-            <button type="button" id="btn-export-csv" class="btn btn-secondary">Unduh CSV</button>
-          </div>
-        </form>
-
-        <div class="result-meta-bar" aria-live="polite">
-          <div class="result-summary" id="result-summary">Memuat data formasi...</div>
-          <div class="result-per-page">
-            <label for="f-page-size">Baris per halaman</label>
-            <select id="f-page-size">
-              <option value="25" selected>25</option>
-              <option value="50">50</option>
-              <option value="100">100</option>
-            </select>
+            <article class="chart-panel">
+              <div class="chart-head">
+                <h3>Program studi apa yang paling banyak dipersyaratkan?</h3>
+                <p class="chart-sub">12 prodi teratas berdasarkan total kursi yang dapat dilamar (klik prodi untuk mencari di tabel). Satu formasi multi-prodi dihitung pada tiap prodi terkait.</p>
+              </div>
+              <div id="chart-prodi" class="bar-chart" role="list"></div>
+            </article>
           </div>
         </div>
+      </section>
 
-        <div id="active-filters" class="active-filters" hidden></div>
+      <!-- SECTION: PERBANDINGAN SYARAT -->
+      <section id="perbandingan" class="section page-section" data-page="instansi" hidden aria-labelledby="sec-compare-title">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <h2 id="sec-compare-title">Perbandingan Syarat Seleksi Antar Instansi</h2>
+              <p class="section-desc">Bandingkan batas IPK, usia, skema SKB (CAT murni vs tambahan), kisaran penghasilan, dan ikatan dinas sebelum menentukan satu pilihan di SSCASN.</p>
+            </div>
+          </div>
 
-        <!-- Explicit UI States (R-27) -->
-        <div id="state-loading" class="state-box" role="status" aria-live="polite">
-          <h3>Memuat data formasi CPNS 2026</h3>
-          <p>Sedang membaca 8.234 baris rincian formasi dari 16 instansi pusat yang sudah rilis.</p>
-        </div>
+          <div class="compare-controls">
+            <div class="segmented" role="group" aria-label="Saring perbandingan instansi berdasarkan tipe SKB">
+              <button type="button" class="seg-btn is-active" data-compare-skb="all" aria-pressed="true">Semua (16 Instansi)</button>
+              <button type="button" class="seg-btn" data-compare-skb="cat_saja" aria-pressed="false">SKB CAT Saja</button>
+              <button type="button" class="seg-btn" data-compare-skb="tambahan" aria-pressed="false">Ada SKB Tambahan</button>
+            </div>
+          </div>
 
-        <div id="state-error" class="state-box state-error" role="alert" hidden>
-          <h3>Gagal memuat dataset formasi</h3>
-          <p id="error-message">Berkas data/cpns2026.json tidak dapat diakses. Pastikan situs dibuka lewat server web atau Netlify, bukan file lokal langsung.</p>
-          <button type="button" id="btn-retry" class="btn btn-primary">Muat Ulang Data</button>
-        </div>
-
-        <div id="state-empty" class="state-box" hidden>
-          <h3>Tidak ada formasi yang cocok dengan filter saat ini</h3>
-          <p>Coba periksa ejaan program studi (misalnya "Statistika" vs "Statistik", atau "Informatika" vs "Ilmu Komputer"), longgarkan filter jalur kebutuhan, atau reset seluruh filter.</p>
-          <button type="button" id="btn-empty-reset" class="btn btn-primary">Reset Semua Filter</button>
-        </div>
-
-        <div id="results-container" hidden>
           <div class="table-wrap desktop-table">
-            <table class="data-table" id="formations-table">
+            <table class="data-table compare-table">
               <thead>
                 <tr>
                   <th scope="col">Instansi</th>
-                  <th scope="col">Jabatan &amp; Unit Penempatan</th>
-                  <th scope="col">Jenjang &amp; Kualifikasi Pendidikan</th>
-                  <th scope="col" class="col-num">Kuota</th>
-                  <th scope="col" class="col-act">Rincian</th>
+                  <th scope="col" class="col-num">Formasi</th>
+                  <th scope="col">IPK / Nilai Minimal</th>
+                  <th scope="col">Batas Usia</th>
+                  <th scope="col">Skema SKB (60%)</th>
+                  <th scope="col">Kisaran Penghasilan</th>
+                  <th scope="col">Ikatan Dinas &amp; Catatan</th>
                 </tr>
               </thead>
-              <tbody id="formations-tbody"></tbody>
+              <tbody id="compare-tbody"></tbody>
             </table>
           </div>
 
-          <div class="mobile-cards" id="formations-cards" aria-label="Daftar formasi versi mobile"></div>
-
-          <nav class="pagination" id="pagination-bar" aria-label="Navigasi halaman hasil">
-            <button type="button" id="page-prev" class="btn btn-outline">Sebelumnya</button>
-            <span class="page-info num" id="page-info">Halaman 1 dari 1</span>
-            <button type="button" id="page-next" class="btn btn-outline">Berikutnya</button>
-          </nav>
+          <div class="mobile-cards" id="compare-cards" aria-label="Perbandingan instansi versi mobile"></div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- SECTION 02: VISUAL ANALYTICS -->
-    <section id="analisis" class="section page-section" data-page="analisis" hidden aria-labelledby="sec-charts-title">
+      <!-- SECTION: STATUS 24 INSTANSI & JADWAL -->
+      <section id="status-jadwal" class="section page-section" data-page="instansi" hidden aria-labelledby="sec-tracker-title">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <h2 id="sec-tracker-title">Status Rilis 24 Instansi Pusat, Jadwal, dan Passing Grade</h2>
+              <p class="section-desc">Sesuai Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026, CPNS 2026 hanya dibuka pada 24 instansi pusat (tanpa formasi pemerintah daerah) dengan total target nasional 154.052 kursi.</p>
+            </div>
+          </div>
+
+          <div class="tracker-layout">
+            <div class="tracker-main">
+              <div class="tracker-bar">
+                <h3>Pantauan 24 Instansi Pusat</h3>
+                <div class="segmented segmented-sm" role="group" aria-label="Saring status rilis instansi">
+                  <button type="button" class="seg-btn is-active" data-tracker-filter="all" aria-pressed="true">Semua (24)</button>
+                  <button type="button" class="seg-btn" data-tracker-filter="lengkap" aria-pressed="false">Lengkap (15)</button>
+                  <button type="button" class="seg-btn" data-tracker-filter="parsial" aria-pressed="false">Parsial / Info (2)</button>
+                  <button type="button" class="seg-btn" data-tracker-filter="menunggu" aria-pressed="false">Menunggu (7)</button>
+                </div>
+              </div>
+
+              <div class="tracker-grid" id="tracker-grid"></div>
+            </div>
+
+            <aside class="policy-rail" aria-label="Jadwal dan Nilai Ambang Batas Nasional">
+              <div class="policy-card">
+                <h3>Jadwal Nasional CPNS 2026</h3>
+                <p class="policy-ref">Acuan: Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026 (dapat menyesuaikan pengumuman resmi BKN).</p>
+                <ol class="schedule-list" id="schedule-list"></ol>
+              </div>
+
+              <div class="policy-card">
+                <h3>Nilai Ambang Batas SKD 2026</h3>
+                <p class="policy-ref">Acuan: KepmenPANRB No. 674 Tahun 2026 (bobot SKD 40%, SKB 60%).</p>
+                <div class="mini-table-wrap">
+                  <table class="mini-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Jalur Kebutuhan</th>
+                        <th scope="col">TWK</th>
+                        <th scope="col">TIU</th>
+                        <th scope="col">TKP</th>
+                        <th scope="col">Kumulatif</th>
+                      </tr>
+                    </thead>
+                    <tbody id="pg-tbody"></tbody>
+                  </table>
+                </div>
+                <div class="doc-general" id="doc-general"></div>
+                <div class="skd-reuse-box">
+                  <h4>Pemakaian Ulang Nilai SKD 2024</h4>
+                  <p id="skd-reuse-note"></p>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: PENGATURAN -->
+      <section id="pengaturan" class="section page-section" data-page="pengaturan" hidden aria-labelledby="sec-settings-title">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <h2 id="sec-settings-title">Pengaturan &amp; Informasi Dataset</h2>
+              <p class="section-desc">Pilihan tema antarmuka dan ringkasan cakupan data yang dimuat halaman ini.</p>
+            </div>
+          </div>
+          <div class="settings-grid">
+            <article class="policy-card">
+              <h3>Tampilan Tema</h3>
+              <p>Pilih mode terang (kertas peta siang) atau mode gelap (kontras malam). Pilihan disimpan di peramban ini.</p>
+              <button type="button" id="theme-toggle" class="btn btn-outline" aria-pressed="false">Aktifkan Mode Gelap</button>
+            </article>
+            <article class="policy-card">
+              <h3>Tentang Dataset</h3>
+              <dl class="kv-list">
+                <div><dt>Terakhir diperbarui</dt><dd id="set-updated">2 Desember 2026</dd></div>
+                <div><dt>Instansi pusat</dt><dd class="num" id="set-agencies">-</dd></div>
+                <div><dt>Rincian penempatan</dt><dd class="num" id="set-rows">-</dd></div>
+                <div><dt>Sumber dokumen</dt><dd>Pengumuman resmi instansi, BKN, KemenPANRB</dd></div>
+              </dl>
+              <p>Alat bantu independen, bukan situs resmi pemerintah. Verifikasi final wajib melalui portal SSCASN BKN.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer" role="contentinfo">
       <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 id="sec-charts-title">Analisis Grafik</h2>
-            <p class="section-desc">Perbandingan sebaran kursi antar instansi, jenjang pendidikan, jalur kebutuhan, dan program studi yang paling sering dipersyaratkan.</p>
-          </div>
-        </div>
-
-        <div class="chart-toolbar">
-          <span class="toolbar-note">Skala Kemenhut (70.000 kursi) mendominasi 70% data saat ini. Gunakan tombol di samping untuk membandingkan 15 instansi lain secara proporsional.</span>
-          <div class="segmented" role="group" aria-label="Pengaturan cakupan Kemenhut pada grafik">
-            <button type="button" class="seg-btn is-active" id="scope-all" aria-pressed="true">Semua (12 Instansi)</button>
-            <button type="button" class="seg-btn" id="scope-ex-kh" aria-pressed="false">Tanpa Kemenhut (13 Instansi)</button>
-          </div>
-        </div>
-
-        <div class="analytics-grid">
-          <article class="chart-panel chart-panel-wide">
-            <div class="chart-head">
-              <h3>Instansi mana yang membuka formasi terbanyak saat ini?</h3>
-              <p class="chart-sub" id="chart-agency-sub">Klik salah satu batang instansi untuk langsung menyaring tabel Cari Formasi.</p>
-            </div>
-            <div id="chart-agencies" class="bar-chart" role="list"></div>
-          </article>
-
-          <article class="chart-panel">
-            <div class="chart-head chart-head-split">
-              <div>
-                <h3 id="chart-breakdown-title">Bagaimana sebaran formasi menurut jenjang pendidikan?</h3>
-                <p class="chart-sub" id="chart-breakdown-sub">Satu lowongan yang menerima beberapa jenjang dihitung pada tiap jenjang yang sesuai.</p>
-              </div>
-              <div class="segmented segmented-sm" role="group" aria-label="Pilih dimensi rincian">
-                <button type="button" class="seg-btn is-active" id="dim-jenjang" aria-pressed="true">Jenjang</button>
-                <button type="button" class="seg-btn" id="dim-jalur" aria-pressed="false">Jalur</button>
-                <button type="button" class="seg-btn" id="dim-lokasi" aria-pressed="false">Wilayah</button>
-              </div>
-            </div>
-            <div id="chart-breakdown" class="bar-chart" role="list"></div>
-          </article>
-
-          <article class="chart-panel">
-            <div class="chart-head">
-              <h3>Program studi apa yang paling banyak dipersyaratkan?</h3>
-              <p class="chart-sub">12 prodi teratas berdasarkan total kursi yang dapat dilamar (klik prodi untuk mencari di tabel). Satu formasi multi-prodi dihitung pada tiap prodi terkait.</p>
-            </div>
-            <div id="chart-prodi" class="bar-chart" role="list"></div>
-          </article>
-        </div>
+        <p>Alat bantu independen, bukan situs resmi pemerintah. Data dirangkum dari pengumuman PDF resmi instansi; pastikan ejaan program studi, syarat dokumen, dan kuota terbaru di <a href="https://sscasn.bkn.go.id" target="_blank" rel="noopener noreferrer">portal SSCASN BKN</a> sebelum mendaftar.</p>
       </div>
-    </section>
-
-    <!-- SECTION 03: AGENCY COMPARISON -->
-    <section id="perbandingan" class="section page-section" data-page="instansi" hidden aria-labelledby="sec-compare-title">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 id="sec-compare-title">Perbandingan Syarat Seleksi Antar Instansi</h2>
-            <p class="section-desc">Bandingkan batas IPK, usia, skema SKB (CAT murni vs tambahan), kisaran penghasilan, dan ikatan dinas sebelum menentukan satu pilihan di SSCASN.</p>
-          </div>
-        </div>
-
-        <div class="compare-controls">
-          <div class="segmented" role="group" aria-label="Saring perbandingan instansi berdasarkan tipe SKB">
-            <button type="button" class="seg-btn is-active" data-compare-skb="all" aria-pressed="true">Semua (12 Instansi)</button>
-            <button type="button" class="seg-btn" data-compare-skb="cat_saja" aria-pressed="false">SKB CAT Saja (3)</button>
-            <button type="button" class="seg-btn" data-compare-skb="tambahan" aria-pressed="false">Ada SKB Tambahan (8)</button>
-          </div>
-        </div>
-
-        <div class="table-wrap desktop-table">
-          <table class="data-table compare-table">
-            <thead>
-              <tr>
-                <th scope="col">Instansi</th>
-                <th scope="col" class="col-num">Formasi</th>
-                <th scope="col">IPK / Nilai Minimal</th>
-                <th scope="col">Batas Usia</th>
-                <th scope="col">Skema SKB (60%)</th>
-                <th scope="col">Kisaran Penghasilan</th>
-                <th scope="col">Ikatan Dinas &amp; Catatan</th>
-              </tr>
-            </thead>
-            <tbody id="compare-tbody"></tbody>
-          </table>
-        </div>
-
-        <div class="mobile-cards" id="compare-cards" aria-label="Perbandingan instansi versi mobile"></div>
-      </div>
-    </section>
-
-    <!-- SECTION 04: 24 AGENCIES TRACKER & NATIONAL SCHEDULE -->
-    <section id="status-jadwal" class="section page-section" data-page="instansi" hidden aria-labelledby="sec-tracker-title">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 id="sec-tracker-title">Status Rilis 24 Instansi Pusat, Jadwal, dan Passing Grade</h2>
-            <p class="section-desc">Sesuai Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026, CPNS 2026 hanya dibuka pada 24 instansi pusat (tanpa formasi pemerintah daerah) dengan total target nasional 154.052 kursi.</p>
-          </div>
-        </div>
-
-        <div class="tracker-layout">
-          <div class="tracker-main">
-            <div class="tracker-bar">
-              <h3>Pantauan 24 Instansi Pusat</h3>
-              <div class="segmented segmented-sm" role="group" aria-label="Saring status rilis instansi">
-                <button type="button" class="seg-btn is-active" data-tracker-filter="all" aria-pressed="true">Semua (24)</button>
-                <button type="button" class="seg-btn" data-tracker-filter="lengkap" aria-pressed="false">Lengkap (15)</button>
-                <button type="button" class="seg-btn" data-tracker-filter="parsial" aria-pressed="false">Parsial / Info (2)</button>
-                <button type="button" class="seg-btn" data-tracker-filter="menunggu" aria-pressed="false">Menunggu (7)</button>
-              </div>
-            </div>
-
-            <div class="tracker-grid" id="tracker-grid"></div>
-          </div>
-
-          <aside class="policy-rail" aria-label="Jadwal dan Nilai Ambang Batas Nasional">
-            <div class="policy-card">
-              <h3>Jadwal Nasional CPNS 2026</h3>
-              <p class="policy-ref">Acuan: Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026 (tentatif, dapat menyesuaikan pengumuman resmi BKN).</p>
-              <ol class="schedule-list" id="schedule-list"></ol>
-            </div>
-
-            <div class="policy-card">
-              <h3>Nilai Ambang Batas SKD 2026</h3>
-              <p class="policy-ref">Acuan: KepmenPANRB No. 674 Tahun 2026 (bobot SKD 40%, SKB 60%).</p>
-              <div class="mini-table-wrap">
-                <table class="mini-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Jalur Kebutuhan</th>
-                      <th scope="col">TWK</th>
-                      <th scope="col">TIU</th>
-                      <th scope="col">TKP</th>
-                      <th scope="col">Kumulatif</th>
-                    </tr>
-                  </thead>
-                  <tbody id="pg-tbody"></tbody>
-                </table>
-              </div>
-              <div class="doc-general" id="doc-general"></div>
-        <div class="skd-reuse-box">
-                <h4>Pemakaian Ulang Nilai SKD 2024</h4>
-                <p id="skd-reuse-note"></p>
-              </div>
-            </div>
-          </aside>
-        </div>
-      </div>
-    </section>
-    <section id="pengaturan" class="section page-section" data-page="pengaturan" hidden aria-labelledby="sec-settings-title">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 id="sec-settings-title">Pengaturan</h2>
-            <p class="section-desc">Tampilan dan keterangan data yang dipakai halaman ini.</p>
-          </div>
-        </div>
-        <div class="settings-grid">
-          <article class="policy-card">
-            <h3>Tampilan</h3>
-            <p>Pilih mode terang atau gelap. Pilihan disimpan di peramban ini.</p>
-            <button type="button" id="theme-toggle" class="btn btn-outline" aria-pressed="false">Mode Gelap</button>
-          </article>
-          <article class="policy-card">
-            <h3>Tentang Data</h3>
-            <dl class="kv-list">
-              <div><dt>Terakhir diperbarui</dt><dd>2 Desember 2026</dd></div>
-              <div><dt>Instansi pusat</dt><dd class="num" id="set-agencies">-</dd></div>
-              <div><dt>Rincian penempatan</dt><dd class="num" id="set-rows">-</dd></div>
-              <div><dt>Sumber</dt><dd>Pengumuman resmi instansi, BKN, KemenPANRB</dd></div>
-            </dl>
-            <p>Alat bantu independen, bukan situs resmi pemerintah. Verifikasi final lewat portal SSCASN.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer" role="contentinfo">
-      <p>Alat bantu independen, bukan situs resmi pemerintah. Data tidak menggantikan pengumuman resmi; pastikan ejaan, syarat dokumen, dan formasi terbaru di <a href="https://sscasn.bkn.go.id" target="_blank" rel="noopener noreferrer">portal SSCASN BKN</a> sebelum mendaftar.</p>
     </footer>
   </div>
-</div>
 
   <!-- Accessible Detail Drawer / Modal -->
   <div id="detail-backdrop" class="modal-backdrop" hidden>
