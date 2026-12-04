@@ -786,7 +786,7 @@
       {"f": "bps-lampiran-1-rincian.pdf", "l": "Lampiran 1: rincian alokasi kebutuhan (184 hal.)", "mb": 1.6}
     ],
     "kkp": [{"f": "kkp-pengumuman.pdf", "l": "Pengumuman CPNS KKP beserta lampiran (88 hal.)", "mb": 2.0}],
-    "kementan": [{"f": "kementan-pengumuman.pdf", "l": "Pengumuman seleksi CPNS Kementan (rincian ada di portal CASN)", "mb": 1.4}],
+    "kementan": [{"f": "kementan-pengumuman.pdf", "l": "Pengumuman seleksi CPNS Kementan (rincian per jabatan dari portal CASN)", "mb": 1.4}],
     "kemenhut": [
       {
         "f": "kemenhut-pengumuman.pdf",

@@ -1435,8 +1435,27 @@ AGENCIES_META = [
         "officialUrl": "https://sdmao.kkp.go.id/article/pengumuman/pengadaan-pegawai-negeri-sipil-di-lingkungan-kementerian-kelautan-dan-perikanan-tahun-anggaran-2026/detail/",
         "dataNotes": "Total 2.132 formasi dari tabel Lampiran I (2.091 Umum) dan Lampiran III (6 Disabilitas, 35 Putra/Putri Papua). Pengumuman tidak mencantumkan total, jadi total ini dijumlahkan dari tabel. Lokasi Jakarta/Daerah ditebak dari nama unit, jadi perlu dicek di SSCASN. Kualifikasi yang tidak terisi di sel tabel diambil dari baris di atasnya.",
     },
-    {"id": "kementan", "name": "Kementerian Pertanian", "shortName": "Kementan", "status": "menunggu", "statusLabel": "Pengumuman terbit, rincian belum ada", "officialUrl": "https://casn.pertanian.go.id", "dataNotes": "Pengumuman resmi B-3728/KP.110/A2/11/2026 terbit 29 Nov 2026, tetapi PDF hanya menunjuk rincian jabatan dan formasi ke casn.pertanian.go.id. Belum ada angka per jabatan yang bisa dihitung."},
-    {"id": "kemenimipas", "name": "Kementerian Imigrasi dan Pemasyarakatan", "shortName": "Kemenimipas", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://kemenimipas.go.id", "dataNotes": "Menunggu rilis pengumuman resmi CPNS 2026."},
+    {
+        "id": "kementan",
+        "name": "Kementerian Pertanian",
+        "shortName": "Kementan",
+        "status": "lengkap",
+        "statusLabel": "Rincian dari Portal CASN",
+        "docNumber": "B-3728/KP.110/A2/11/2026 (29 Nov 2026)",
+        "minIpk": None,
+        "minIpkLabel": "Lihat pengumuman resmi (PDF)",
+        "maxAge": "18-35 tahun",
+        "skbType": "Lihat pengumuman resmi (PDF)",
+        "skbCategory": "belum_diketahui",
+        "skbDetails": "Skema SKB tidak dibaca dari PDF pengumuman; cek PDF resmi dan portal.",
+        "salaryLabel": "Tidak disebut di portal",
+        "salaryMin": None,
+        "salaryMax": None,
+        "bond": "Lihat pengumuman resmi.",
+        "specialRules": "Lihat pengumuman resmi di casn.pertanian.go.id.",
+        "officialUrl": "https://casn.pertanian.go.id/2026/formasi?jalur=CPNS",
+        "dataNotes": "Total 2.364 kebutuhan (2.274 Umum, 48 Disabilitas, 31 Cum Laude, 11 Putra/Putri Papua) dalam 1.013 baris formasi, 73 jabatan, 169 unit; diambil dari daftar formasi portal resmi casn.pertanian.go.id pada 4 Des 2026 dan cocok dengan ringkasan portal. Portal tidak mengisi kolom lokasi, jadi lokasi diperkirakan dari nama unit dan perlu dicek di SSCASN. Batas IPK dan skema SKB belum diambil dari PDF.",
+    },    {"id": "kemenimipas", "name": "Kementerian Imigrasi dan Pemasyarakatan", "shortName": "Kemenimipas", "status": "menunggu", "statusLabel": "Menunggu Pengumuman", "officialUrl": "https://kemenimipas.go.id", "dataNotes": "Menunggu rilis pengumuman resmi CPNS 2026."},
     {
         "id": "kemenlu",
         "name": "Kementerian Luar Negeri",
@@ -1918,6 +1937,47 @@ def parse_kemenlu(parsed_dir):
     return rows
 
 
+def parse_kementan(parsed_dir):
+    """Kementan: daftar formasi dari portal resmi casn.pertanian.go.id/2026/formasi?jalur=CPNS.
+
+    Diambil per halaman (43 halaman) ke parsed/Kementan/formasi_portal.json pada 4 Des 2026.
+    Dicek: 1.013 baris unik, 2.364 kuota (2.274 Umum, 48 Disabilitas, 31 Cum Laude, 11 Papua).
+    Portal menyebut 1.013 "formasi" (baris jabatan-unit-jenis) dan 2.364 kebutuhan (jumlah kursi).
+    """
+    with open(os.path.join(parsed_dir, "Kementan/formasi_portal.json"), encoding="utf-8") as f:
+        doc = json.load(f)
+    data = doc["data"]
+    assert len({r["id"] for r in data}) == len(data) == doc["ringkasan"]["jumlah"] == 1013
+    assert sum(r["kuota"] for r in data) == doc["ringkasan"]["kuota"] == 2364
+    key = {"UMUM": "umum", "CUMLAUDE": "cumlaude", "DISABILITAS": "disabilitas", "PAPUA": "papua"}
+    rows = []
+    for r in data:
+        quals = normalize_qual_list(r["kualifikasi"])
+        assert quals, r
+        unit = clean_ws(r["unit"])
+        induk = clean_ws(" ".join(r.get("induk") or []))
+        if induk and induk.upper() != unit.upper():
+            unit = f"{unit} ({induk})"
+        jab = _title_jabatan(r["jabatan"])
+        row = {
+            "agencyId": "kementan",
+            "jabatan": jab,
+            "unit": unit,
+            "lokasiGroup": classify_location(unit, "kementan"),
+            "quals": quals,
+            "jenjang": infer_jenjang(quals, jab),
+            "umum": 0, "cumlaude": 0, "disabilitas": 0, "papua": 0, "belumDipecah": 0,
+            "total": r["kuota"],
+            "salaryMin": None,
+            "salaryMax": None,
+            "notes": "",
+            "flags": ["lokasi"],
+        }
+        row[key[r["jenis"]]] = r["kuota"]
+        rows.append(row)
+    return rows
+
+
 def build_payload(parsed_dir: str):
     parsers = [
         parse_kemenhut,
@@ -1937,6 +1997,7 @@ def build_payload(parsed_dir: str):
         parse_kemendukbangga,
         parse_kemendikdasmen,
         parse_kemenlu,
+        parse_kementan,
     ]
     all_rows = []
     for fn in parsers:
@@ -2052,8 +2113,8 @@ def build_payload(parsed_dir: str):
     grand_total = sum(r["total"] for r in all_rows)
     payload = {
         "meta": {
-            "updatedAt": "2026-12-03",
-            "updatedLabel": "3 Desember 2026",
+            "updatedAt": "2026-12-04",
+            "updatedLabel": "4 Desember 2026",
             "nationalTargetTotal": 154052,
             "nationalTotalAgencies": 24,
             "nationalPolicyRef": "Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026 dan KepmenPANRB No. 674 Tahun 2026",
